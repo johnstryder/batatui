@@ -192,17 +192,82 @@ pub fn Canvas.world(mut c: Canvas, high: bool, color: Color) {
     if high { draw_map(mut c,WORLD_HIGH_RESOLUTION,color) }
     else { draw_map(mut c,WORLD_LOW_RESOLUTION,color) }
 }
+/// A shape can paint a single primitive or an entire layered scene.
+pub trait Shape {
+    fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer)
+}
+pub fn Canvas.draw<S: Shape>(mut c: Canvas, shape: S, mut b: Buffer) {
+    shape.paint_shape(mut c,mut b)
+}
+pub struct CanvasWidget<S> {
+    pub shape: S
+    pub bounds: Bounds = Bounds {}
+    pub marker: Marker = .Braille
+    pub style: Style = Style {}
+}
+impl<S: Shape> Widget for CanvasWidget<S> {
+    fn draw(w: Self, area: Rect, mut b: Buffer) {
+        let r = area.intersection(b.area)
+        if r.empty() { return }
+        b.paint(r,w.style)
+        let canvas = Canvas.new(r,w.bounds,w.marker)
+        canvas.draw(w.shape,mut b)
+        canvas.finish(mut b)
+    }
+}
+pub struct Points { pub points: Vec<Point>, pub color: Color }
+pub struct Segment { pub from: Point, pub to: Point, pub color: Color, pub fill: Option<f64> = .None }
+pub struct Rectangle { pub origin: Point, pub w: f64, pub h: f64, pub color: Color }
+pub struct Circle { pub center: Point, pub radius: f64, pub color: Color }
+pub struct WorldMap { pub high: bool = false, pub color: Color = .White }
+impl Shape for Points {
+    fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) {
+        for p in shape.points { c.dot(p,shape.color) }
+    }
+}
+impl Shape for Segment {
+    fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) {
+        c.segment(shape.from,shape.to,shape.color,shape.fill)
+    }
+}
+impl Shape for Rectangle {
+    fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) {
+        c.rectangle(shape.origin,shape.w,shape.h,shape.color)
+    }
+}
+impl Shape for Circle {
+    fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) {
+        c.circle(shape.center,shape.radius,shape.color)
+    }
+}
+impl Shape for WorldMap {
+    fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) { c.world(shape.high,shape.color) }
+}
+priv struct MapExample {}
+impl Shape for MapExample {
+    fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) {
+        c.draw(WorldMap { high: true },mut b)
+        c.layer(mut b)
+        c.draw(Segment { from: point(0.0,10.0), to: point(10.0,10.0), color: .Blue },mut b)
+        c.draw(Rectangle { origin: point(10.0,20.0), w: 10.0, h: 10.0, color: .Green },mut b)
+        c.draw(Points { color: .Red, points: [point(2.3522,48.8566),point(-122.3321,47.6062),
+            point(-79.3837,43.6511),point(32.8597,39.9334)] },mut b)
+    }
+}
 priv fn example_canvas(mut b: Buffer) {
     let a = body(mut b,"Canvas Widget")
-    let c = Canvas.new(a,Bounds { left: -180.0, right: 180.0, bottom: -90.0, top: 90.0 },.Braille)
-    c.world(true,.White)
-    c.layer(mut b)
-    c.segment(point(0.0,10.0),point(10.0,10.0),.Blue,.None)
-    c.rectangle(point(10.0,20.0),10.0,10.0,.Green)
-    for p in [point(2.3522,48.8566),point(-122.3321,47.6062),point(-79.3837,43.6511),point(32.8597,39.9334)] {
-        c.dot(p,.Red)
-    }
-    c.finish(mut b)
+    let bounds = Bounds { left: -180.0, right: 180.0, bottom: -90.0, top: 90.0 }
+    CanvasWidget { bounds, shape: MapExample {} }.draw(a,mut b)
+}
+test "a canvas scene can be composed inside another widget" {
+    let a = rect(0,0,7,5)
+    let f = Terminal {}.frame(a)
+    let shape = Circle { center: point(0.5,0.5), radius: 0.5, color: .Cyan }
+    let content = CanvasWidget { shape, marker: .Custom(42) }
+    f.render_widget(Bordered { block: Block {}, content },a)
+    assert f.buffer.cells[3].symbol == "─"
+    assert f.buffer.cells[10].symbol == "*"
+    assert f.buffer.cells[15].style.fg == .Cyan
 }
 test "line clipping and half-block color composition" {
     let a = rect(0,0,4,1)
