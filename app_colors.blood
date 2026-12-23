@@ -97,33 +97,45 @@ priv fn colors_rgb(mut b: Buffer,t: u64,fps: u64) {
     let top = split(a.row(0),.Horizontal,[.Min(0),.Length(8)],0)
     b.label(top[0],"colors_rgb example. Press q to quit",.Center,Style {})
     if fps != 0 { put(mut b,top[1],"${tenths(fps)} fps") }
-    let h = sub(a.h,1)*2
+    rgb_swatch(mut b,rect(0,1,a.w,sub(a.h,1)),t)
+}
+@derive(Copy)
+priv struct Hue { u: f32, v: f32, lv: f32, cv: f32, scale: f32 }
+priv fn hue(degrees: f32) -> Hue {
+    let angle = degrees*0.017453292519943295
+    let u = angle.cos()
+    let v = angle.sin()
+    let sat = saturation(u,v)
+    let (r,g,blue) = linear_rgb(1.0,sat*u,sat*v)
+    let peak = std.num.max(r,std.num.max(g,blue))
+    let cusp = (1.0/peak).cbrt()
+    let s = cusp*sat/cusp
+    let slope = cusp*sat/(1.0-cusp)
+    let k = 1.0-0.5/s
+    let lv = 1.0-0.5/(0.5+slope-slope*k)
+    let cv = slope*0.5/(0.5+slope-slope*k)
+    let lt = inverse_toe(lv)
+    let ct = cv*lt/lv
+    let (rr,gg,bb) = linear_rgb(lt,u*ct,v*ct)
+    let scale = (1.0/std.num.max(rr,std.num.max(gg,bb))).cbrt()
+    Hue { u,v,lv,cv,scale }
+}
+priv fn hue_value(h: Hue,value: f32) -> Color {
+    let ll = inverse_toe(value*h.lv)
+    let cc = value*h.cv*ll/(value*h.lv)*h.scale
+    let (red,green,cyan) = linear_rgb(ll*h.scale,cc*h.u,cc*h.v)
+    Color.Rgb(srgb(red),srgb(green),srgb(cyan))
+}
+priv fn rgb_swatch(mut b: Buffer,a: Rect,t: u64) {
+    let h = a.h*2
     for x in 0..a.w {
-        let angle = ((x+t)%a.w).to_f32()*360.0/a.w.to_f32()*0.017453292519943295
-        let u = angle.cos()
-        let v = angle.sin()
-        let sat = saturation(u,v)
-        let (r,g,blue) = linear_rgb(1.0,sat*u,sat*v)
-        let peak = std.num.max(r,std.num.max(g,blue))
-        let cusp = (1.0/peak).cbrt()
-        let s = cusp*sat/cusp
-        let slope = cusp*sat/(1.0-cusp)
-        let k = 1.0-0.5/s
-        let lv = 1.0-0.5/(0.5+slope-slope*k)
-        let cv = slope*0.5/(0.5+slope-slope*k)
-        let lt = inverse_toe(lv)
-        let ct = cv*lt/lv
-        let (rr,gg,bb) = linear_rgb(lt,u*ct,v*ct)
-        let scale = (1.0/std.num.max(rr,std.num.max(gg,bb))).cbrt()
+        let color = hue(((x+t)%a.w).to_f32()*360.0/a.w.to_f32())
         let upper = Color.Reset
         for y in 0..h {
             let value = (h-y).to_f32()/h.to_f32()
-            let ll = inverse_toe(value*lv)
-            let cc = value*cv*ll/(value*lv)*scale
-            let (red,green,cyan) = linear_rgb(ll*scale,cc*u,cc*v)
-            let c = Color.Rgb(srgb(red),srgb(green),srgb(cyan))
+            let c = hue_value(color,value)
             if y%2 == 0 { upper = c }
-            else { b.set(x,1+y/2,"▀",Style { fg: upper,bg: c }) }
+            else { b.set(a.x+x,a.y+y/2,"▀",Style { fg: upper,bg: c }) }
         }
     }
 }

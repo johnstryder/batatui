@@ -1,0 +1,68 @@
+namespace batatui
+
+// Text, sample messages and route data from the tagged demo2 tabs.
+priv fn recipe_steps() -> Vec<(str,str)> {
+    [
+        ("Step 1: ","Over medium-low heat, add the oil to a large skillet with the onion, garlic, and bay leaf, stirring occasionally, until the onion has softened."),
+        ("Step 2: ","Add the eggplant and cook, stirring occasionally, for 8 minutes or until the eggplant has softened. Stir in the zucchini, red bell pepper, tomatoes, and salt, and cook over medium heat, stirring occasionally, for 5 to 7 minutes or until the vegetables are tender. Stir in the basil and few grinds of pepper to taste."),
+    ]
+}
+priv fn ingredients() -> Vec<(str,str)> {
+    [
+        ("4 tbsp","olive oil"),
+        ("1","onion thinly sliced"),
+        ("4","cloves garlic\npeeled and sliced"),
+        ("1","small bay leaf"),
+        ("1","small eggplant cut\ninto 1/2 inch cubes"),
+        ("1","small zucchini halved\nlengthwise and cut\ninto thin slices"),
+        ("1","red bell pepper cut\ninto slivers"),
+        ("4","plum tomatoes\ncoarsely chopped"),
+        ("1 tsp","kosher salt"),
+        ("1/4 cup","shredded fresh basil\nleaves"),
+        ("","freshly ground black\npepper"),
+    ]
+}
+priv fn mailbox() -> Vec<(str,str,str)> {
+    [
+        ("Alice <alice@example.com>","Hello","Hi Bob,\nHow are you?\n\nAlice"),
+        ("Bob <bob@example.com>","Re: Hello","Hi Alice,\nI'm fine, thanks!\n\nBob"),
+        ("Charlie <charlie@example.com>","Re: Hello","Hi Alice,\nI'm fine, thanks!\n\nCharlie"),
+        ("Dave <dave@example.com>","Re: Hello (STOP REPLYING TO ALL)","Hi Everyone,\nPlease stop replying to all.\n\nDave"),
+        ("Eve <eve@example.com>","Re: Hello (STOP REPLYING TO ALL)","Hi Everyone,\nI'm reading all your emails.\n\nEve"),
+    ]
+}
+priv fn route_hops() -> Vec<(str,str,Point)> {
+    [
+        ("home","127.0.0.1",point(149.1, -35.3)),
+        ("bad.horse","162.252.205.130",point(151.1, -33.9)),
+        ("bad.horse","162.252.205.131",point(144.9, -37.8)),
+        ("bad.horse","162.252.205.132",point(153.0, -27.5)),
+        ("bad.horse","162.252.205.133",point(151.1, -33.9)),
+        ("he.rides.across.the.nation","162.252.205.134",point(115.9, -31.9)),
+        ("the.thoroughbred.of.sin","162.252.205.135",point(130.8, -12.4)),
+        ("he.got.the.application","162.252.205.136",point(153.0, -27.5)),
+        ("that.you.just.sent.in","162.252.205.137",point(138.6, -34.9)),
+        ("it.needs.evaluation","162.252.205.138",point(130.8, -12.4)),
+        ("so.let.the.games.begin","162.252.205.139",point(115.9, -31.9)),
+        ("a.heinous.crime","162.252.205.140",point(153.0, -27.5)),
+        ("a.show.of.force","162.252.205.141",point(149.1, -35.3)),
+        ("a.murder.would.be.nice.of.course","162.252.205.142",point(115.9, -31.9)),
+        ("bad.horse","162.252.205.143",point(144.9, -37.8)),
+        ("bad.horse","162.252.205.144",point(130.8, -12.4)),
+        ("bad.horse","162.252.205.145",point(144.9, -37.8)),
+        ("he-s.bad","162.252.205.146",point(115.9, -31.9)),
+        ("the.evil.league.of.evil","162.252.205.147",point(153.0, -27.5)),
+        ("is.watching.so.beware","162.252.205.148",point(130.8, -12.4)),
+        ("the.grade.that.you.receive","162.252.205.149",point(115.9, -31.9)),
+        ("will.be.your.last.we.swear","162.252.205.150",point(138.6, -34.9)),
+        ("so.make.the.bad.horse.gleeful","162.252.205.151",point(151.1, -33.9)),
+        ("or.he-ll.make.you.his.mare","162.252.205.152",point(144.9, -37.8)),
+        ("o_o","162.252.205.153",point(153.0, -27.5)),
+        ("you-re.saddled.up","162.252.205.154",point(130.8, -12.4)),
+        ("there-s.no.recourse","162.252.205.155",point(115.9, -31.9)),
+        ("it-s.hi-ho.silver","162.252.205.156",point(151.1, -33.9)),
+        ("signed.bad.horse","162.252.205.157",point(149.1, -35.3)),
+    ]
+}
+priv fn ping_samples() -> Vec<u64> { [8,8,8,8,7,7,7,6,6,5,4,3,3,2,2,1,1,1,2,2,3,4,5,6,7,7,8,8,8,7,7,6,5,4,3,2,1,1,1,1,1,2,4,6,7,8,8,8,8,6,4,2,1,1,1,1,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,6,7,7,7,] }
+priv fn destroy_logo() -> str { "██████      ████    ██████    ████    ██████  ██    ██  ██\n██    ██  ██    ██    ██    ██    ██    ██    ██    ██  ██\n██████    ████████    ██    ████████    ██    ██    ██  ██\n██  ██    ██    ██    ██    ██    ██    ██    ██    ██  ██\n██    ██  ██    ██    ██    ██    ██    ██      ████    ██" }
