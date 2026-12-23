@@ -11,3 +11,5 @@
 /.work/
 /__pycache__/
 /tools/__pycache__/
+
+/tracing.log

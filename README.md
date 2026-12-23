@@ -2,10 +2,10 @@
 
 A Blood library for cooking up terminal user interfaces (rewrite of Ratatui)
 
-The interactive gallery includes all 17
+The interactive gallery includes [all 32 apps](APPS.md) and all 17
 [widget examples from Ratatui v0.30.2](https://github.com/ratatui/ratatui/tree/ratatui-v0.30.2/ratatui-widgets/examples).
-The library, widgets and examples run entirely in Blood. Rust is used only
-to build an independent reference for differential testing.
+The library, widgets and apps are written in Blood. The interactive GitHub
+example uses `curl` to fetch public data. Rust builds the test reference.
 
 ## Run the gallery
 
@@ -17,18 +17,25 @@ cd ~/batatui
 blood run
 ```
 
-Use ↑ and ↓ or `k` and `j` to select an example. Press Enter or → to open it.
-Press Escape or `q` to go back, then again to quit. Ctrl-C exits from any
-screen. To launch a single example, pass its name after `--`.
+Press Tab to switch between widgets and apps, or start in the [apps gallery](APPS.md)
+with `blood run -- apps`. Use ↑ and ↓ or `k` and `j` to select an example.
+Press Enter or → to open it.
+Press Escape or `q` to go back, then again to quit. In an editor, press
+Escape to leave the field first. To launch a single example, pass its name after `--`.
 
 ```sh
+blood run -- app demo2
+blood run -- app table
 blood run -- table
 blood run -- logo small
 blood build
 ./batatui chart
 ```
 
-| Example | What to try |
+Use `app` to disambiguate shared names such as `table` and `chart`. See the
+[apps guide](APPS.md) for controls and headless examples.
+
+| Widget example | What to try |
 | --- | --- |
 | `barchart` | Compare vertical and horizontal bars. |
 | `barchart-grouped` | Inspect group labels and value formatting. |
@@ -143,10 +150,11 @@ blood check
 blood test
 blood build
 python3 tools/terminal_test.py
+python3 tools/apps_test.py
 sh tools/consumer_test.sh
 ```
 
-The last two commands exercise the compiled program through a Linux
+The last three commands exercise the compiled program through a Linux
 pseudo-terminal and build a separate local Blood package. For the complete
 comparison, install Python 3.12+, Git and a Rust toolchain compatible with
 the tag. Supply a local Ratatui repository containing `ratatui-v0.30.2`.
@@ -164,14 +172,17 @@ backend. Cargo may need network access on the first run. Subsequent
 `python3 tools/verify.py` runs reuse the local reference. No checkout or
 changes are made in the supplied repository.
 
-The full suite compares **2,229 frames** across fixed and seeded viewport
+The full suite compares **2,229 widget frames** across fixed and seeded viewport
 sizes, selection states, both logo sizes, progress positions, scroll offsets
-and animation frames. It also checks **754 layout cases** extracted from
-the tagged Rust tests, runs the native Blood tests, drives nine terminal
-scenarios and verifies the external package. To investigate a single case,
+and animation frames. The [app reference](tools/app_reference.py) adds
+**352 app frames**, including all five `demo2` tabs and their selections.
+The suite also checks **754 layout cases** extracted from the tagged Rust
+tests, runs the native Blood tests, drives 45 terminal scenarios and verifies
+the external package. To investigate a single case,
 use the same size and state for both renderers.
 
 ```sh
+python3 tools/compare_apps.py demo2 --size 81x18 --state 2 --column 3
 python3 tools/compare.py table --size 80x24 --state 1,2
 python3 tools/compare.py table --size 80x24 --state 1,2 --view reference
 python3 tools/compare.py table --size 80x24 --state 1,2 --view blood
@@ -180,8 +191,8 @@ python3 tools/compare.py table --size 80x24 --state 1,2 --view blood
 ## Scope and known differences
 
 The compatibility target is the output and behavior of the tagged widget
-examples. The public API follows Blood's language conventions. The port
-uses its own constraint allocator and a POSIX ANSI terminal backend.
+examples and [apps](APPS.md). The public API follows Blood's language
+conventions. The port uses its own constraint allocator and a POSIX ANSI terminal backend.
 It does not include Rust macros, the Rust constraint solver, platform-specific
 Rust backend adapters or unrelated ecosystem crates. Other combinations of
 constraints, unusual Unicode sequences and terminal emulators may behave
