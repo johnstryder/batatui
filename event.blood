@@ -75,6 +75,7 @@ pub trait Application {
 @derive(Copy)
 pub struct Options {
     pub viewport: Viewport = .Fullscreen
+    pub bounds: Option<Rect> = .None
     pub tick_ms: i32 = 150
     pub mouse: bool = false
     pub paste: bool = false
@@ -146,7 +147,9 @@ pub fn run_app<A: Application + ?Discard>(mut app: A, opts: Options) needs { std
                     t.previous = Buffer.new(Rect {})
                 }
             }
-            let f = t.frame(opts.viewport.area(screen))
+            let area = opts.viewport.area(screen)
+            if opts.bounds is .Some(bounds) { area = area.intersection(bounds) }
+            let f = t.frame(area)
             app.view(mut f,std.sys.Clock.wall())
             std.sys.Stdio.write_out(t.flush(move f))?
             redraw = false

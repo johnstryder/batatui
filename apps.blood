@@ -110,7 +110,9 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         "panic" => {
             if key == "h" { p.n = 1 }
             if key == "p" || key == "e" {
-                p.output = if key == "p" { "intentional demo panic\n" } else { "intentional demo error\n" }
+                p.output = if key == "e" { "intentional demo error\n" }
+                    else if p.n == 0 { "Panic hook enabled. Terminal restored.\nintentional demo panic\n" }
+                    else { "Panic hook disabled. Batatui restored the terminal for safety.\nintentional demo panic\n" }
                 return .Quit
             }
         }
