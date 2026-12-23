@@ -96,6 +96,7 @@ pub struct Cell {
     pub style: Style = Style {}
     pub skip: bool = false
     pub hidden: bool = false
+    pub occupied: bool = false
 }
 pub struct Buffer {
     pub area: Rect
@@ -113,7 +114,7 @@ pub fn Buffer.set(mut b: Buffer, x: u64, y: u64, symbol: str, style: Style) {
     if !b.area.contains(x,y) { return }
     let i = b.index(x,y)
     let st = b.cells[i].style.patch(style)
-    b.cells[i] = Cell { symbol: symbol.clone(), style: st }
+    b.cells[i] = Cell { symbol: symbol.clone(), style: st, occupied: true }
 }
 pub fn Buffer.paint(mut b: Buffer, area: Rect, style: Style) {
     let r = b.area.intersection(area)
