@@ -1,9 +1,10 @@
 namespace batatui
 
 priv fn programs() -> Vec<str> {
-    ["advanced-widget-impl","hello-world","hyperlink","input-form","minimal",
-        "modifiers","panic","popup","release-header","todo-list",
-        "user-input","weather","widget-ref-container"]
+    ["advanced-widget-impl","canvas","custom-widget","hello-world","hyperlink",
+        "input-form","minimal","modifiers","mouse-drawing","panic",
+        "popup","release-header","todo-list","user-input","weather",
+        "widget-ref-container"]
 }
 
 pub struct Program {
@@ -15,6 +16,7 @@ pub struct Program {
     pub editor: Editor = Editor {}
     pub selection: Selection = Selection {}
     pub done: u64 = 50
+    pub drawing: Drawing = Drawing {}
     pub output: str = ""
 }
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
@@ -22,12 +24,14 @@ pub fn Program.new(name: str, n: u64, m: u64) -> Program {
 }
 pub fn Program.interval(p: Program) -> i32 {
     match p.name {
+        "canvas" => 16
         "advanced-widget-impl" => 20
         _ => 150
     }
 }
 pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
     if event is .Tick {
+        if p.name == "canvas" { p.ticks += 1; return .Redraw }
         if p.name == "advanced-widget-impl" { p.ticks += 1; return .Redraw }
         return .Continue
     }
@@ -49,6 +53,12 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         if !p.output.is_empty() { return .Quit }
         return .Redraw
     }
+    if event is .Mouse { button,x,y,released } {
+        if p.name == "canvas" || p.name == "mouse-drawing" || p.name == "custom-widget" {
+            p.pointer(button,x,y,released)
+            return .Redraw
+        }
+    }
     let .Key(key) = event else { return .Continue }
     if key == "q" || key == "\x1b" { return .Quit }
     match p.name {
@@ -61,6 +71,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
             }
         }
         "todo-list" => p.todo_key(key)
+        "canvas" | "custom-widget" | "mouse-drawing" => p.pointer_key(key)
         "hello-world" => {}
         _ => { return .Quit }
     }
@@ -85,6 +96,9 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         "user-input" => p.editor.draw_messages(mut f)
         "input-form" => p.editor.draw_form(mut f)
         "todo-list" => p.todo(mut f.buffer)
+        "canvas" => p.canvas(mut f.buffer)
+        "custom-widget" => p.buttons(mut f)
+        "mouse-drawing" => p.drawing.draw(mut f.buffer)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
