@@ -1,0 +1,38 @@
+"""Compare complete app frames with the tagged Rust implementations."""
+import argparse
+from app_reference import BINARY, CALLS, build_driver
+from compare import frame, show
+from reference import ROOT
+
+def compare(names, sizes, state=0, view=False):
+    bad = passed = 0
+    for name in names:
+        for size in sizes:
+            w,h=map(int,size.split("x"))
+            expected=frame([BINARY],name,w,h,state,0)
+            if view:
+                show(expected,w)
+                continue
+            actual=frame([ROOT/"batatui","--cells","app"],name,w,h,state,0)
+            diff=[i for i in range(w*h) if actual[i]!=expected[i]]
+            if diff:
+                bad+=1
+                print(name,size,state,len(diff),'different')
+                for i in diff[:2]:
+                    print(f'{i%w},{i//w}: {expected[i]!r} != {actual[i]!r}')
+            else:
+                passed+=1
+    if not view:
+        print(f'{passed} matched, {bad} mismatched')
+    return bad
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser()
+    p.add_argument("names",nargs="*")
+    p.add_argument("--size",action="append")
+    p.add_argument("--state",type=int,default=0)
+    p.add_argument("--view",action="store_true")
+    args=p.parse_args()
+    if not BINARY.exists():
+        build_driver()
+    raise SystemExit(bool(compare(args.names or CALLS,args.size or ["80x24","120x40"],args.state,args.view)))

@@ -1,0 +1,80 @@
+"""Build a test-only Rust driver for the tagged application renderers."""
+import re
+import subprocess
+from reference import WORK, ORACLE
+
+APPS = WORK / 'original/examples/apps'
+DRIVER = WORK / 'app-reference'
+BINARY = ORACLE.with_name('app-reference')
+CALLS = {
+    'minimal': 'f.render_widget("Hello World!",f.area())',
+    'hello-world': 'render(f)',
+    'popup': 'render(f,n!=0)',
+    'panic': 'render(f,if n==0 { &PanicHandlerState::Enabled } else { &PanicHandlerState::Disabled })',
+    'custom-widget': 'let mut s=[State::Normal;3]; s[n%3]=State::Selected; render(f,s)',
+    'advanced-widget-impl': 'f.render_widget(&mut App::default(),f.area())',
+    'widget-ref-container': 'render(f)',
+    'user-input': 'App::new().render(f)',
+    'input-form': 'App::default().render(f)',
+    'todo-list': 'let mut app=App::default();if n>0 {app.todo_list.state.select(Some(n-1))} f.render_widget(&mut app,f.area())',
+    'modifiers': 'render(f)',
+    'color-explorer': 'render(f)',
+    'calendar-explorer': 'render(f,StyledCalendar::Default,OffsetDateTime::now_utc().date())',
+    'release-header': 'render(f)',
+    'scrollbar': 'App::default().render(f)',
+    'weather': 'render(f,&(0..24).map(|i|50+((i*17+7)%40) as u8).collect::<Vec<_>>())',
+    'gauge': 'let mut a=App::default();for _ in 0..n {a.update(f.area().width)} f.render_widget(&a,f.area())',
+    'canvas': 'let mut a=App::new();for _ in 0..n {a.on_tick()} a.render(f)',
+    'chart': 'let mut a=App::new();for _ in 0..n {a.on_tick()} a.render(f)',
+    'constraints': 'f.render_widget(App::default(),f.area())',
+    'flex': 'f.render_widget(App::new(),f.area())',
+    'constraint-explorer': 'f.render_widget(&App::default(),f.area())',
+    'colors-rgb': 'f.render_widget(&mut App::default(),f.area())',
+}
+
+def build_driver():
+    (DRIVER/'src').mkdir(exist_ok=True,parents=True)
+    (DRIVER/'Cargo.toml').write_text("""[package]
+name = "app-reference"
+version = "0.1.0"
+edition = "2024"
+[dependencies]
+ratatui = { path = "../original/ratatui", features = ["unstable-widget-ref"] }
+color-eyre = "0.6"
+crossterm = "0.29"
+time = {version = "0.3", features=["local-offset"]}
+itertools = "0.14"
+strum = {version="0.28",features=["derive"]}
+serde = {version="1",features=["derive"]}
+serde_json = "1"
+rand = "0.10"
+palette = "0.7"
+[profile.dev]
+debug = 0
+""")
+    modules,arms=[],[]
+    for name,call in CALLS.items():
+        src=(APPS/name/'src/main.rs').read_text()
+        src=re.sub(r'^\s*#!\[.*?\]\s*$', '', src, flags=re.M)
+        mod=name.replace('-','_')
+        modules.append(f'mod {mod} {{\n{src}\npub fn draw(f:&mut ratatui::Frame,n:usize){{{call};}}\n}}')
+        arms.append(f'"{name}"=>{mod}::draw(f,n),')
+    (DRIVER/'src/main.rs').write_text('#![allow(unused)]\n'+'\n'.join(modules)+"""
+fn main(){
+    let a:Vec<_>=std::env::args().collect();
+    let mut t=ratatui::Terminal::new(ratatui::backend::TestBackend::new(
+        a[2].parse().unwrap(),a[3].parse().unwrap())).unwrap();
+    let n:usize=a[4].parse().unwrap();
+    let frame=t.draw(|f|match a[1].as_str(){
+"""+'\n'.join(arms)+"""
+        _=>panic!()
+    }).unwrap();
+    for c in &frame.buffer.content {
+        println!("{}\\t{:?}\\t{:?}\\t{}\\t{:?}", c.symbol(),c.fg,c.bg,c.modifier.bits(),c.underline_color);
+    }
+}
+""")
+    subprocess.run(['cargo','build','--quiet','--target-dir',ORACLE.parents[1]],cwd=DRIVER,check=True)
+
+if __name__ == '__main__':
+    build_driver()
