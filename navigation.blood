@@ -78,16 +78,26 @@ priv fn navigate(mut app: App, key: str) {
     let tabs = app.name == "tabs"
     let table = app.name == "table"
     let scroll = app.name == "scrollbar"
-    let end: u64 = if scroll { 99 } else if table { 4 } else { 3 }
+    if tabs {
+        match key {
+            "h" | "\x1b[D" => app.n = (app.n+2)%3
+            "l" | "\x1b[C" => app.n = (app.n+1)%3
+            _ => {}
+        }
+        return
+    }
+    let state = Selection {}
+    state.select_cell(.Some((app.n,app.m)))
     match key {
-        "j" | "\x1b[B" if !tabs => app.n = min(end,app.n+1)
-        "k" | "\x1b[A" if !tabs => app.n = sub(app.n,1)
-        "h" | "\x1b[D" if tabs => app.n = (app.n+2)%3
-        "l" | "\x1b[C" if tabs => app.n = (app.n+1)%3
-        "h" | "\x1b[D" if table || scroll => app.m = sub(app.m,1)
-        "l" | "\x1b[C" if table || scroll => app.m = min(if scroll { 99 } else { 2 },app.m+1)
-        "g" if table => app.n = 0
-        "G" if table => app.n = 4
+        "j" | "\x1b[B" => state.next()
+        "k" | "\x1b[A" => state.previous()
+        "h" | "\x1b[D" if table || scroll => state.previous_column()
+        "l" | "\x1b[C" if table || scroll => state.next_column()
+        "g" if table => state.first()
+        "G" if table => state.last()
         _ => {}
     }
+    let (y,x) = state.selected_cell() ?? (0,0)
+    app.n = min(if scroll { 99 } else if table { 4 } else { 3 },y)
+    app.m = min(if scroll { 99 } else { 2 },x)
 }
