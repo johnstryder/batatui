@@ -84,6 +84,14 @@ pub fn Layout.split(l: Layout, area: Rect) -> Vec<Rect> {
             count += 1
         }
         if total > left {
+            // With a valley between neighbours, shrinking either outer edge
+            // lowers the pairwise size error equally. Resolve the tie in order.
+            if n == 3 && count == 3 && lengths[0] > lengths[1] && lengths[2] > lengths[1] {
+                let reduction = std.num.min(lengths[0]-lengths[1],total-left)
+                lengths[0] -= reduction
+                total -= reduction
+                if total <= left+0.000001 { left = 0.0; continue }
+            }
             // Compress the largest requests to a common ceiling.
             let room = left
             while count > 0 {

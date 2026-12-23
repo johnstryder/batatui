@@ -2,7 +2,7 @@ namespace bloody_ratatui
 
 priv const HELP: str = "Usage: bloody_ratatui [--plain | --cells] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
 priv fn examples() -> Vec<str> {
-    ["gauge","line-gauge","sparkline","block","collapsed-borders","paragraph","shadow","logo"]
+    ["list","scrollbar","table","tabs","gauge","line-gauge","sparkline","block","collapsed-borders","paragraph","shadow","logo"]
 }
 pub struct App {
     pub name: str
@@ -28,6 +28,10 @@ pub fn App.render(mut app: App, mut b: Buffer) needs { std.sys.Clock } {
         "gauge" => example_gauge(mut b)
         "line-gauge" => example_line_gauge(mut b,app.n)
         "sparkline" => example_sparkline(mut b,app.n)
+        "table" => example_table(mut app,mut b)
+        "list" => example_list(mut app,mut b)
+        "scrollbar" => example_scrollbar(mut b,app.n,app.m)
+        "tabs" => example_tabs(mut b,app.n%3)
         "block" => example_block(mut b)
         "collapsed-borders" => example_collapsed(mut b,app.n%4)
         "paragraph" => example_paragraph(mut b)
@@ -45,6 +49,7 @@ priv fn update(mut app: App, key: str, w: u64) -> bool {
             if !app.paused { app.n = min(w,app.n+1) }
         }
         "sparkline" => { if !key.is_empty() { return false }; app.n += 1 }
+        "list" | "table" | "scrollbar" | "tabs" => navigate(mut app,key)
         "collapsed-borders" => {
             app.n = match key { "\x1b[A" => 0, "\x1b[D" => 1, "\x1b[C" => 2, "\x1b[B" => 3, _ => app.n }
         }
