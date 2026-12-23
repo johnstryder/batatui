@@ -149,9 +149,9 @@ in [tools/consumer_test.sh](tools/consumer_test.sh) exercises this API.
   call `run_app`. The [gallery](src/gallery.blood) shows how to handle keys, resize
   and ticks. `Options` also enables mouse, focus and bracketed paste events.
 
-## Record demo2
+## Record the demos
 
-The [VHS tapes](examples/vhs) follow [Ratatui's demo2 recordings](https://github.com/ratatui/ratatui/tree/ratatui-v0.30.2/examples/vhs).
+The [VHS tapes](examples/vhs) follow [Ratatui’s examples](https://github.com/ratatui/ratatui/tree/ratatui-v0.30.2/examples/vhs).
 Install [VHS](https://github.com/charmbracelet/vhs), Chromium, ttyd, FFmpeg and
 DejaVu Sans Mono. Run from the repository root so the tape can launch the
 compiled binary without capturing a build.
@@ -162,8 +162,10 @@ vhs validate 'examples/vhs/*.tape'
 vhs examples/vhs/demo2.tape
 ```
 
-Check all five tabs in [the GIF](examples/demo2.gif) and commit it alongside
-any tape changes. The main tape also takes a screenshot of each tab.
+Substitute any app name from the [README gallery](README.md#more-demos)
+for `demo2` to record that app. Review `examples/<name>.gif` and commit
+it with the matching tape. The [demo2 tape](examples/vhs/demo2.tape) also
+takes a screenshot of each tab.
 The `demo2-social.tape` and `demo2-destroy.tape` variants write a 1280×640
 social preview and the melting animation. These extra outputs stay local in
 `examples/vhs/`.

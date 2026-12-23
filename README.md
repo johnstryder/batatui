@@ -21,4 +21,14 @@ blood run -- app demo2
 
 **Tab** switches galleries, **↑/↓** selects, **Enter** opens and **Esc** goes back.
 
+## More demos
+
+Run any example with `blood run -- app <name>`. Each name links to its [VHS tape](examples/vhs).
+
+| Dashboards and charts | Interactive widgets |
+| :---: | :---: |
+| ![Dashboard cycling through live charts, server routes and colors](examples/demo.gif)<br>[`demo`](examples/vhs/demo.tape) | ![Moving between contacts and changing the table palette](examples/table.gif)<br>[`table`](examples/vhs/table.tape) |
+| ![Rotating a 3D volatility surface and switching palettes](examples/volatility-surface.gif)<br>[`volatility-surface`](examples/vhs/volatility-surface.tape) | ![Editing constraints and spacing across seven layouts](examples/constraint-explorer.gif)<br>[`constraint-explorer`](examples/vhs/constraint-explorer.tape) |
+| ![Live signals alongside bar, line and scatter charts](examples/chart.gif)<br>[`chart`](examples/vhs/chart.tape) | ![Four progress gauges comparing percentages, ratios and Unicode](examples/gauge.gif)<br>[`gauge`](examples/vhs/gauge.tape) |
+
 [App controls](APPS.md) · [Use the library](CONTRIBUTING.md#use-it-in-your-own-blood-package) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
