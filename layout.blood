@@ -64,7 +64,13 @@ pub fn Layout.split(l: Layout, area: Rect) -> Vec<Rect> {
     let gaps = (n-1).to_f64()
     if gaps > 0.0 && gap*gaps > size { gap = size/gaps }
     if gap < -size { gap = -size }
-    let left = size-gap*gaps
+    let edge = 0.0
+    if l.flex == .SpaceAround || l.flex == .SpaceEvenly {
+        let factor = if l.flex == .SpaceAround { 2.0 } else { 1.0 }
+        edge = std.num.min(std.num.max(gap,0.0),size/(2.0+factor*gaps))
+        gap = edge*factor
+    }
+    let left = std.num.max(0.0,size-gap*gaps-edge*2.0)
     let lengths: Vec<f64> = []
     for _ in 0..n { lengths.push(0.0) }
     for p in 0..5 {
@@ -84,6 +90,14 @@ pub fn Layout.split(l: Layout, area: Rect) -> Vec<Rect> {
             count += 1
         }
         if total > left {
+            if l.flex == .Legacy {
+                for i in 0..n {
+                    if priority(l.constraints[i]) != 5-p { continue }
+                    lengths[i] = std.num.min(left,lengths[i])
+                    left -= lengths[i]
+                }
+                continue
+            }
             // With a valley between neighbours, shrinking either outer edge
             // lowers the pairwise size error equally. Resolve the tie in order.
             if n == 3 && count == 3 && lengths[0] > lengths[1] && lengths[2] > lengths[1] {
@@ -140,14 +154,29 @@ pub fn Layout.split(l: Layout, area: Rect) -> Vec<Rect> {
             break
         }
     }
-    let pos = 0.0
+    let pos = edge
     match l.flex {
         .End => pos = left
         .Center => pos = left/2.0
         .SpaceBetween if n > 1 => gap += left/gaps
-        .SpaceEvenly => { pos = left/(n+1).to_f64(); gap += pos }
-        .SpaceAround => { pos = left/(2*n).to_f64(); gap += 2.0*pos }
-        .Legacy => lengths[n-1] += left
+        .SpaceEvenly => { pos += left/(n+1).to_f64(); gap = pos }
+        .SpaceAround => { pos += left/(2*n).to_f64(); gap = 2.0*pos }
+        .SpaceBetween => lengths[0] += left
+        .Legacy => {
+            // In legacy mode the weakest equality absorbs any spare width.
+            // Max is a hard upper bound and Min a soft target for growth.
+            let idx: u64 = 0
+            let weakest: u64 = 7
+            for i in 0..n {
+                let rank: u64 = match l.constraints[i] {
+                    .Max(_) => 6
+                    .Min(_) => 1
+                    _ => priority(l.constraints[i])
+                }
+                if rank <= weakest { idx = i; weakest = rank }
+            }
+            lengths[idx] += left
+        }
         _ => {}
     }
     for i in 0..n {
@@ -170,4 +199,38 @@ test "fill distributes rounding and overlap at shared boundaries" {
     assert v[1] == rect(42,1,40,10)
     let t = split(r,.Vertical,[.Length(1),.Max(2),.Fill(1)],1)
     assert t[2] == rect(2,6,80,5)
+}
+
+pub fn Layout.split_with_spacers(l: Layout, area: Rect) -> (Vec<Rect>,Vec<Rect>) {
+    let a = area.inner(l.horizontal_margin,l.vertical_margin)
+    let pieces = l.split(area)
+    let gaps: Vec<Rect> = []
+    let horizontal = l.direction == .Horizontal
+    let pos = if horizontal { a.x } else { a.y }
+    for i in 0..=pieces.len() {
+        let next = if i < pieces.len() { pieces[i] } else { rect(a.right(),a.bottom(),0,0) }
+        if horizontal {
+            gaps.push(rect(pos,a.y,sub(next.x,pos),a.h))
+            pos = next.right()
+        } else {
+            gaps.push(rect(a.x,pos,a.w,sub(next.y,pos)))
+            pos = next.bottom()
+        }
+    }
+    (move pieces,move gaps)
+}
+
+test "space around splits gaps at the edges and preserves the minimum spacing" {
+    let l = Layout { direction: .Horizontal, constraints: [.Length(3),.Length(3)], flex: .SpaceAround, spacing: 2 }
+    let (parts,gaps) = l.split_with_spacers(rect(4,2,14,2))
+    assert parts[0] == rect(6,2,3,2)
+    assert parts[1] == rect(13,2,3,2)
+    assert gaps[0].w == 2 && gaps[1].w == 4 && gaps[2].w == 2
+}
+test "legacy flex expands the weakest constraint and preserves earlier lengths" {
+    let l = Layout { direction: .Horizontal, constraints: [.Min(2),.Length(5),.Length(4)], flex: .Legacy }
+    let wide = l.split(rect(0,0,20,1))
+    assert wide[0].w == 11 && wide[1].w == 5 && wide[2].w == 4
+    let tiny = l.split(rect(0,0,6,1))
+    assert tiny[0].w == 2 && tiny[1].w == 4 && tiny[2].w == 0
 }
