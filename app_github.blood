@@ -25,6 +25,7 @@ priv fn load_pulls(mut p: Program, data: str) {
 }
 pub fn Program.github(mut p: Program, mut b: Buffer) {
     let a = split(b.area,.Vertical,[.Length(1),.Fill(1)],0)
+    b.paint(a[0],mods(BOLD))
     b.label(a[0],"Ratatui async example",.Center,mods(BOLD))
     let state = line(p.status)
     state.alignment = .Some(.Right)

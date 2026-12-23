@@ -1,5 +1,6 @@
 """Compare complete app frames with the tagged Rust implementations."""
 import argparse
+import re
 from app_reference import BINARY, CALLS, build_driver
 from compare import frame, show
 from reference import ROOT
@@ -10,6 +11,13 @@ def compare(names, sizes, state=0, view=False):
         for size in sizes:
             w,h=map(int,size.split("x"))
             expected=frame([BINARY],name,w,h,state,0)
+            if name == "hyperlink":
+                # Upstream embeds OSC 8 around pairs of characters. Batatui
+                # stores one visible character per cell and the URL separately.
+                for i,cell in enumerate(expected):
+                    pair = re.match(r"\x1b]8;;https://example.com\x07(.{1,2})\x1b]8;;\x07\t",cell)
+                    if pair:
+                        expected[i] = pair[1][0] + cell[pair.end()-1:]
             if view:
                 show(expected,w)
                 continue

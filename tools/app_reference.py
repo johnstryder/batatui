@@ -8,6 +8,10 @@ APPS = WORK / 'original/examples/apps'
 DRIVER = WORK / 'app-reference'
 BINARY = ORACLE.with_name('app-reference')
 CALLS = {
+    'async-github': 'App::default().render(f)',
+    'tracing': 'render(f,&[])',
+    'inline': 'let mut d=downloads();for i in 0..4 {d.next(i);}render(f,&d)',
+    'hyperlink': 'let text=Line::from(vec!["Example ".into(),"hyperlink".blue()]);f.render_widget(&Hyperlink::new(text,"https://example.com"),f.area())',
     'demo': 'let mut a=app::App::new("Crossterm Demo",true);a.tabs.index=n%3;a.sparkline.points=(0..300).map(|i|(i*i*17+i*23+31)%101%100).collect();ui::render(f,&mut a)',
     'demo2': 'app::capture(f,n)',
     'mouse-drawing': 'MouseDrawingApp::default().render(f)',
@@ -68,6 +72,20 @@ debug = 0
         src=(APPS/name/'src/main.rs').read_text()
         src=re.sub(r'^\s*#!\[.*?\]\s*$', '', src, flags=re.M)
         mod=name.replace('-','_')
+        # Keep the original render methods, removing transport and logging dependencies.
+        if name == 'async-github':
+            src = (src[src.index('use std::sync'):src.index('use std::time')]
+                   + src[src.index('use ratatui::buffer'):src.index('use tokio_stream')]
+                   + src[src.index('#[derive(Debug, Default)]'):src.index('impl App {')]
+                   + 'impl App {' + src[src.index('    fn render(&self'):src.index('    fn handle_event')] + '}'
+                   + src[src.index('/// A widget'):src.index('impl PullRequestListWidget {')]
+                   + src[src.index('impl Widget for &PullRequestListWidget'):])
+        if name == 'tracing':
+            src = ('use crossterm::event::Event; use ratatui::{Frame,widgets::{Block,Paragraph}};'
+                   + src[src.index('fn render('):src.index('/// Initialize the tracing')])
+            src = re.sub(r'    trace!\(.*?\);', '', src)
+        if name == 'inline':
+            src = src.replace('download.started_at.elapsed().as_millis()', '0')
         if name == 'table':
             # Exercise the original table with repeatable contact data.
             fixture = r"""fn generate_fake_names() -> Vec<Data> {
