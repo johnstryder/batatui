@@ -69,10 +69,11 @@ pub fn Terminal.frame(t: Terminal, area: Rect) -> Frame {
     Frame { buffer: Buffer.new(area), count: t.count }
 }
 pub fn Terminal.flush(mut t: Terminal, move f: Frame) -> str {
-    let output = ansi_diff(t.previous,f,t.viewport)
+    let sink = AnsiBackend {}
+    sink.present(t.previous,f,t.viewport)
     t.previous = move f.buffer
     t.count += 1
-    output
+    move sink.output
 }
 priv fn ansi_diff(prev: Buffer, f: Frame, viewport: Viewport) -> str {
     let a = f.buffer.area

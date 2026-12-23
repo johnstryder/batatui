@@ -78,7 +78,7 @@ priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std
     let names = examples()
     if args.is_empty() && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
         let menu = App { name: "gallery", from_gallery: true }
-        run_app(mut menu,Options { tick_ms: 16 })?
+        run_app(mut menu,Options {})?
         return
     }
     if args.len() <= i || !names.contains(args[i]) {
@@ -88,16 +88,21 @@ priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std
     let app = App { name: args[i].clone(), n: number(args,i+3,0), m: number(args,i+4,0) }
     if app.name == "logo" && args.len() > i+1 && args[i+1] == "small" { app.n = 1 }
     if !cells && !plain_output && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
-        let wait: i32 = match app.name { "sparkline" => 16, "line-gauge" => 50, _ => 150 }
         let viewport: Viewport = if app.name == "logo" { .Inline(3) } else { .Fullscreen }
-        run_app(mut app,Options { viewport, tick_ms: wait })?
+        run_app(mut app,Options { viewport })?
         return
     }
     let w = min(4096,number(args,i+1,80))
     let h = min(1024,number(args,i+2,24))
-    let b = Buffer.new(rect(0,0,w,h))
-    app.render(mut b,std.time.utc(std.sys.Clock.wall()).date)
-    if cells { std.sys.Stdio.write_out(b.dump())? } else { std.sys.Stdio.write_out(b.plain())? }
+    let sink = TestBackend.new(w,h)
+    let t = Terminal {}
+    let area = sink.screen.area
+    let now = std.sys.Clock.wall()
+    t.draw(mut sink,area) { mut f =>
+        let snapshot = app.clone()
+        snapshot.view(mut f,now)
+    }
+    if cells { std.sys.Stdio.write_out(sink.screen.dump())? } else { std.sys.Stdio.write_out(sink.screen.plain())? }
 }
 pub fn main() {
     provide { std.sys.Host, std.os.Libc } {

@@ -66,6 +66,7 @@ test "batched UTF-8 keys, focus, mouse and bracketed paste" {
 @derive(Copy, Eq)
 pub enum Action { Continue, Redraw, Quit }
 pub trait Application {
+    fn tick_interval(app: Self, fallback: i32) -> i32 { fallback }
     fn view(mut app: Self, mut frame: Frame, now: std.time.Timestamp)
     fn on_event(mut app: Self, event: Event, area: Rect) -> Action
 }
@@ -113,7 +114,6 @@ pub fn run_app<A: Application>(mut app: A, opts: Options) needs { std.sys.Tty, s
     enter.push(terminal_modes(opts,true))
     std.sys.Stdio.write_out(enter)?
     let t = Terminal { viewport: opts.viewport }
-    let sink = AnsiBackend {}
     let redraw = true
     let screen = Rect {}
     loop {
@@ -127,13 +127,10 @@ pub fn run_app<A: Application>(mut app: A, opts: Options) needs { std.sys.Tty, s
         if redraw {
             let f = t.frame(opts.viewport.area(screen))
             app.view(mut f,std.sys.Clock.wall())
-            sink.present(t.previous,f,t.viewport)
-            std.sys.Stdio.write_out(sink.output)?
-            t.previous = move f.buffer
-            t.count += 1
+            std.sys.Stdio.write_out(t.flush(move f))?
             redraw = false
         }
-        let events = read_events(opts.tick_ms)?
+        let events = read_events(app.tick_interval(opts.tick_ms))?
         for event in events {
             if event is .Key("\x03") || event is .Key("\x04") { return }
             match app.on_event(event,screen) {

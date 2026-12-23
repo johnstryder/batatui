@@ -31,6 +31,9 @@ priv fn gallery(mut app: App, mut frame: Frame) {
     frame.render_widget(span(" ↑/↓ select   Enter open   Esc back   q quit",fg(.Cyan)),panels[2])
 }
 impl Application for App {
+    fn tick_interval(app: Self, fallback: i32) -> i32 {
+        match app.name { "sparkline" => 16, "line-gauge" => 50, _ => fallback }
+    }
     fn view(mut app: Self, mut frame: Frame, now: std.time.Timestamp) {
         if app.name == "gallery" { gallery(mut app,mut frame) }
         else { app.render(mut frame.buffer,std.time.utc(now).date) }
