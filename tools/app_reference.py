@@ -11,7 +11,7 @@ CALLS = {
     'demo': 'let mut a=app::App::new("Crossterm Demo",true);a.tabs.index=n%3;a.sparkline.points=(0..300).map(|i|(i*i*17+i*23+31)%101%100).collect();ui::render(f,&mut a)',
     'demo2': 'app::capture(f,n)',
     'mouse-drawing': 'MouseDrawingApp::default().render(f)',
-    'table': 'App::new().render(f)',
+    'table': 'let mut a=App::new();for _ in 0..n {a.next_row()}a.render(f)',
     'volatility-surface': 'App::new().render(f)',
     'minimal': 'f.render_widget("Hello World!",f.area())',
     'hello-world': 'render(f)',
@@ -59,7 +59,6 @@ rand_chacha = "0.10"
 indoc = "2"
 unicode-width = "0.2"
 line_drawing = "1"
-fakeit = "1"
 colorgrad = {version="0.8",features=["preset"]}
 [profile.dev]
 debug = 0
@@ -69,6 +68,21 @@ debug = 0
         src=(APPS/name/'src/main.rs').read_text()
         src=re.sub(r'^\s*#!\[.*?\]\s*$', '', src, flags=re.M)
         mod=name.replace('-','_')
+        if name == 'table':
+            # Exercise the original table with repeatable contact data.
+            fixture = r"""fn generate_fake_names() -> Vec<Data> {
+    let first = ["Ada","Amari","Anya","Bao","Caleb","Dara","Eli","Farah","Grace","Hector","Inez","Jamal","Jo","Kai","Lucy","Mika","Nadia","Oscar","Ravi","Zoe"];
+    let last = ["Hale","Silva","Martin","Jones","Wu","Kim","Rios","Thomas","Blake","Patel"];
+    let street = ["Oak Street","Elm Avenue","Baker Street","Lake Drive","Church Road"];
+    let city = ["Albany, NY 12201","Austin, TX 78701","Portland, OR 97201","Boise, ID 83701","Madison, WI 53703"];
+    (0..20).map(|i|{
+        let f=first[i];
+        let l=last[(i*7)%10];
+        Data {name:format!("{f} {l}"), email:format!("{f}.{l}@example.org"),
+              address:format!("{} {}\n{}",10+i*173%900,street[i%5],city[i*3%5])}
+    }).collect()
+}"""
+            src=re.sub(r'fn generate_fake_names\(\) -> Vec<Data> \{.*?\n\}',lambda _:fixture,src,flags=re.S)
         if name in ['demo','demo2','volatility-surface']:
             dest=DRIVER/'src'/mod
             shutil.copytree(APPS/name/'src',dest,dirs_exist_ok=True)
