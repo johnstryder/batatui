@@ -32,6 +32,11 @@ priv fn gallery(mut app: App, mut frame: Frame) {
     frame.render_widget(span(" ↑/↓ select   Tab widgets/apps   Enter open   Esc back   q quit",fg(.Cyan)),panels[2])
 }
 impl Application for App {
+    fn take_history(mut app: Self) -> Vec<str> {
+        let result = app.program.pool.history.clone()
+        app.program.pool.history = []
+        result
+    }
     fn wants_mouse(app: Self) -> bool { app.apps && (app.name == "mouse-drawing" || app.name == "custom-widget" || app.name == "canvas") }
     fn tick_interval(app: Self, fallback: i32) -> i32 {
         if app.apps && app.name != "gallery" { return app.program.interval() }
@@ -40,6 +45,7 @@ impl Application for App {
     fn view(mut app: Self, mut frame: Frame, now: std.time.Timestamp) {
         if app.name == "gallery" { gallery(mut app,mut frame) }
         else if app.apps {
+            if app.program.frames == 0 && app.program.first_ns == 0 && app.from_gallery { app.program.seed = now.ns.to_u64()%1000000 }
             app.program.frames += 1
             if app.program.first_ns == 0 { app.program.first_ns = now.ns }
             let elapsed = now.ns-app.program.first_ns
@@ -53,7 +59,7 @@ impl Application for App {
         else { app.render(mut frame.buffer,std.time.utc(now).date) }
     }
     fn on_event(mut app: Self, event: Event, area: Rect) -> Action {
-        if event is .Resize(_) { return .Redraw }
+        if event is .Resize(_) && (!app.apps || app.name == "gallery") { return .Redraw }
         if app.apps && app.name != "gallery" {
             let action = app.program.handle(event,area)
             if action != .Quit || !app.from_gallery { return action }

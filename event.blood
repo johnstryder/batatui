@@ -66,6 +66,7 @@ test "batched UTF-8 keys, focus, mouse and bracketed paste" {
 @derive(Copy, Eq)
 pub enum Action { Continue, Redraw, Quit }
 pub trait Application {
+    fn take_history(mut app: Self) -> Vec<str> { [] }
     fn wants_mouse(app: Self) -> bool { false }
     fn tick_interval(app: Self, fallback: i32) -> i32 { fallback }
     fn view(mut app: Self, mut frame: Frame, now: std.time.Timestamp)
@@ -134,6 +135,17 @@ pub fn run_app<A: Application>(mut app: A, opts: Options) needs { std.sys.Tty, s
             std.sys.Stdio.write_out("\x1b[?1003$code\x1b[?1006$code")?
         }
         if redraw {
+            if opts.viewport is .Inline(height) {
+                for message in app.take_history() {
+                    let up = sub(min(height,screen.h),1)
+                    let row = Buffer.new(rect(0,0,screen.w,1))
+                    put(mut row,rect(0,0,screen.w,1),message)
+                    let back = if up == 0 { "" } else { "\x1b[${up}A" }
+                    let rendered = row.plain()
+                    std.sys.Stdio.write_out("\x1b[u\r${rendered[0..sub(rendered.len(),1)].clone()}${repeat("\r\n",up+1)}$back\r\x1b[s")?
+                    t.previous = Buffer.new(Rect {})
+                }
+            }
             let f = t.frame(opts.viewport.area(screen))
             app.view(mut f,std.sys.Clock.wall())
             std.sys.Stdio.write_out(t.flush(move f))?
