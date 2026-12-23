@@ -96,7 +96,9 @@ priv fn ansi_diff(prev: Buffer, f: Frame, viewport: Viewport) -> str {
             cursor_move(mut out,viewport,a,a.x+i%a.w,a.y+i/a.w)
         }
         if c.style != last { out.push(c.style.ansi()); last = c.style }
-        out.push(c.symbol)
+        if !c.link.is_empty() && !c.link.contains("\x1b") && !c.link.contains("\x07") {
+            out.push("\x1b]8;;${c.link}\x07${c.symbol}\x1b]8;;\x07")
+        } else { out.push(c.symbol) }
         next = i+width(c.symbol)
     }
     out.push("\x1b[0m")

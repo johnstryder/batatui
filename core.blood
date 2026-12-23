@@ -119,6 +119,7 @@ pub fn width(s: str) -> u64 {
 @derive(Eq)
 pub struct Cell {
     pub symbol: str = " "
+    pub link: str = ""
     pub style: Style = Style {}
     pub skip: bool = false
     pub hidden: bool = false

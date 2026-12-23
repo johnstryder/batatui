@@ -1,0 +1,181 @@
+namespace batatui
+
+priv fn programs() -> Vec<str> {
+    ["advanced-widget-impl","hello-world","hyperlink","minimal","modifiers","panic","popup",
+        "release-header","weather","widget-ref-container"]
+}
+
+pub struct Program {
+    pub name: str = ""
+    pub n: u64 = 0
+    pub m: u64 = 0
+    pub ticks: u64 = 0
+    pub paused: bool = false
+    pub output: str = ""
+}
+pub fn Program.new(name: str, n: u64, m: u64) -> Program {
+    Program { name: name.clone(), n, m, ticks: n }
+}
+pub fn Program.interval(p: Program) -> i32 {
+    match p.name {
+        "advanced-widget-impl" => 20
+        _ => 150
+    }
+}
+pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
+    if event is .Tick {
+        if p.name == "advanced-widget-impl" { p.ticks += 1; return .Redraw }
+        return .Continue
+    }
+    let .Key(key) = event else { return .Continue }
+    if key == "q" || key == "\x1b" { return .Quit }
+    match p.name {
+        "popup" => { if key == "p" { p.n = 1-p.n%2 } }
+        "panic" => {
+            if key == "h" { p.n = 1 }
+            if key == "p" || key == "e" {
+                p.output = if key == "p" { "intentional demo panic\n" } else { "intentional demo error\n" }
+                return .Quit
+            }
+        }
+        "hello-world" => {}
+        _ => { return .Quit }
+    }
+    .Redraw
+}
+priv fn panel(mut b: Buffer, r: Rect, title: str) -> Rect {
+    let block = Block { title: title.clone() }
+    block.render(r,mut b)
+    block.inner(r)
+}
+priv fn put(mut b: Buffer, r: Rect, s: str) {
+    let _ = b.write(r,s,Style {})
+}
+priv fn centered(mut b: Buffer, r: Rect, s: str, style: Style) {
+    Paragraph { content: text(s), alignment: .Center, style }.render(r,mut b)
+}
+pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
+    let a = f.buffer.area
+    if a.empty() { return }
+    match p.name {
+        "hello-world" => f.render_widget("Hello World! (press 'q' to quit)",a)
+        "minimal" => f.render_widget("Hello World!",a)
+        "widget-ref-container" => {
+            let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
+            f.render_widget(Bordered { block: Block {}, content: "Hello" },rows[0])
+            f.render_widget(Bordered { block: Block {}, content: "Goodbye" },rows[1])
+        }
+        "advanced-widget-impl" => advanced_widgets(mut f.buffer,p.ticks)
+        "popup" => popup(mut f.buffer,p.n != 0)
+        "panic" => panic_screen(mut f.buffer,p.n != 0)
+        "modifiers" => modifiers(mut f.buffer)
+        "release-header" => release_header(mut f.buffer)
+        "weather" => weather(mut f.buffer,p.m)
+        "hyperlink" => {
+            let link = rich([plain("Example "),span("hyperlink",fg(.Blue))])
+            f.render_widget(link,a)
+            for i in 0..min(17,a.w) { f.buffer.cells[i].link = "https://example.com" }
+        }
+        _ => {}
+    }
+}
+
+priv fn advanced_widgets(mut b: Buffer, ticks: u64) {
+    let a = b.area
+    let r = split(a,.Vertical,[.Length(1),.Length(1),.Length(2),.Length(1)],0)
+    put(mut b,r[0],"Hello, Ratatui!!")
+    let t = (ticks+2)/5
+    put(mut b,r[1],"Elapsed: ${t/10}.${t%10}s")
+    let cols = split(r[2],.Horizontal,[.Length(4),.Length(4)],0)
+    Fill { symbol: "█", style: fg(.Red) }.render(cols[0],mut b)
+    Fill { symbol: "█", style: fg(.Blue) }.render(cols[1],mut b)
+    let x = sub(a.right(),4)
+    Fill { symbol: "█", style: fg(.Green) }.render(rect(x,r[2].y,4,r[2].h),mut b)
+    put(mut b,r[3],"Green square is at ($x, ${r[2].y})")
+}
+priv fn popup(mut b: Buffer, show: bool) {
+    let a = b.area
+    b.label(a.row(0),"Press 'p' to toggle popup, 'q' to quit",.Center,Style {})
+    Block { title: "Content", style: Style { bg: .Blue } }.render(rect(0,1,a.w,sub(a.h,1)),mut b)
+    if show {
+        let r = Layout { direction: .Horizontal, constraints: [.Percentage(60)], flex: .Center }.split(a)[0]
+        let box = Layout { constraints: [.Percentage(20)], flex: .Center }.split(r)[0]
+        b.clear(box)
+        let inside = panel(mut b,box,"Popup")
+        put(mut b,inside,"Lorem ipsum")
+    }
+}
+priv fn panic_screen(mut b: Buffer, disabled: bool) {
+    let a = b.area
+    let r = panel(mut b,a,"Panic Handler Demo")
+    let mode = if disabled { "Disabled" } else { "Enabled" }
+    centered(mut b,r,"Panic hook is currently: $mode\n\nPress `p` to cause a panic\nPress `e` to cause an error\nPress `h` to disable the panic hook\nPress `q` to quit\n\nWhen your app panics without a panic hook, you will likely have to\nreset your terminal afterwards with the `reset` command\n\nTry first with the panic handler enabled, and then with it disabled\nto see the difference",Style {})
+}
+priv fn modifiers(mut b: Buffer) {
+    let a = b.area
+    b.paint(a.row(0),Style { fg: .Red, add: BOLD })
+    let _ = b.write(a.row(0),"Note: not all terminals support all modifiers",Style { fg: .Red, add: BOLD })
+    let colors: Vec<Color> = [.Black,.DarkGray,.Gray,.White,.Red]
+    let names = ["NONE","BOLD","DIM","ITALIC","UNDERLINED","SLOW_BLINK","RAPID_BLINK","REVERSED","HIDDEN","CROSSED_OUT"]
+    let cs: Vec<Constraint> = []
+    for _ in 0..50 { cs.push(.Length(1)) }
+    let rows = split(rect(0,1,a.w,sub(a.h,1)),.Vertical,move cs,0)
+    for i in 0..50 {
+        if rows[i].empty() { continue }
+        let cols = split(rows[i],.Horizontal,[.Percentage(20),.Percentage(20),.Percentage(20),.Percentage(20),.Percentage(20)],0)
+        for j in 0..5 {
+            let k = (i*5+j)%10
+            let name = names[k]
+            let style = Style { fg: colors[(i/2)%5], bg: colors[i/10], add: if k == 0 { 0 } else { 1u64 << (k-1) } }
+            rich([span("$name${repeat(" ",12-name.len())}",style),span(".",Style { fg: .Black,bg: .Black })]).render(cols[j],mut b)
+        }
+    }
+}
+priv fn weather(mut b: Buffer, seed: u64) {
+    let a = b.area
+    b.label(a.row(0),"Weather demo",.Center,mods(BOLD))
+    let g = BarGroup {}
+    for i in 0..24 {
+        let t = 50+(i*17+7+seed%40)%40
+        let green = (255.0*(1.0-(t-50).to_f64()/40.0)).to_u8()
+        let st = fg(.Rgb(255,green,0))
+        let hh = if i < 10 { "0$i" } else { "$i" }
+        g.bars.push(Bar { value: t, label: "$hh:00", display: .Some(" $t°"), style: st, value_style: st.patch(mods(REVERSED)) })
+    }
+    BarChart { groups: [move g],bar_width: 5 }.render(rect(0,2,a.w,sub(a.h,2)),mut b)
+}
+priv fn release_header(mut b: Buffer) {
+    let a = b.area
+    b.paint(a,Style { fg: .Rgb(246,214,187), bg: .Rgb(20,20,50) })
+    let columns = split(a.centered(54,11),.Horizontal,[.Length(29),.Length(2),.Length(23)],0)
+    let logo_rows = Layout { constraints: [.Length(6),.Length(2),.Length(1)], flex: .End }.split(columns[0].inner(1,0))
+    let reds: Vec<u8> = [41,43,50,68,104,156]
+    let greens: Vec<u8> = [24,30,41,65,105,168]
+    let blues: Vec<u8> = [55,57,62,78,113,166]
+    let ambient: Vec<u8> = [17,18,20,25,40,60]
+    for i in 0..logo_rows[0].h {
+        let row_area = logo_rows[0].row(i)
+        let red = reds[i]
+        let green = greens[i]
+        let blue = blues[i]
+        let dim = ambient[i]
+        let sat = dim*(6-i).to_u8()
+        let sky = std.num.max(blue,sat)
+        let palette: Vec<Color> = [.Rgb(red,dim,sat),.Rgb(red,green/2,sat),.Rgb(red,green,sat),.Rgb(dim,green,sat),
+            .Rgb(dim,dim,sky),.Rgb(blue,dim,sky),.Rgb(red,dim,sky)]
+        let letters = split(row_area,.Horizontal,[.Length(5),.Length(4),.Length(4),.Length(4),.Length(4),.Length(5),.Length(1)],0)
+        for j in 0..7 { b.paint(letters[j],fg(palette[j])) }
+        RatatuiLogo { small: true }.render(row_area,mut b)
+    }
+    RatatuiLogo { small: true }.render(logo_rows[1],mut b)
+    let _ = b.write(logo_rows[2],"v0.30.1 \"Bryndza\"",mods(DIM))
+    let rows = split(columns[2],.Vertical,[.Length(6),.Length(6)],-1)
+    for i in 0..2 {
+        let block = Block { title: if i == 0 { "Main Courses" } else { "Pairings" },kind: .Rounded,
+            border_style: fg(.Rgb(255,255,160)),merge: .Fuzzy, padding: Padding { left: 1,right: 1 } }
+        block.render(rows[i],mut b)
+        let s = if i == 0 { "> ratatui\n> ratatui-core\n> ratatui-widgets\n> ratatui-macros" }
+            else { "> ratatui-crossterm\n> ratatui-termion\n> ratatui-termina\n> ratatui-termwiz" }
+        Paragraph { content: text(s) }.render(block.inner(rows[i]),mut b)
+    }
+}

@@ -1,12 +1,14 @@
 namespace batatui
 
-priv const HELP: str = "Usage: batatui [--plain | --cells] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
+priv const HELP: str = "Usage: batatui [--plain | --cells] [app] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
 priv fn examples() -> Vec<str> {
     ["barchart","barchart-grouped","block","calendar","canvas","chart","collapsed-borders",
         "gauge","line-gauge","list","logo","paragraph","scrollbar","shadow","sparkline","table","tabs"]
 }
 pub struct App {
     pub name: str
+    pub apps: bool = false
+    pub program: Program = Program {}
     pub index: u64 = 0
     pub list_offset: u64 = 0
     pub from_gallery: bool = false
@@ -75,21 +77,30 @@ priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std
     let cells = args.len() > 0 && args[0] == "--cells"
     let plain_output = args.len() > 0 && args[0] == "--plain"
     let i: u64 = if cells || plain_output { 1 } else { 0 }
-    let names = examples()
-    if args.is_empty() && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
-        let menu = App { name: "gallery", from_gallery: true }
+    let apps = args.len() > i && (args[i] == "app" || args[i] == "apps")
+    if apps { i += 1 }
+    let names = if apps { programs() } else { examples() }
+    if args.len() == i && !plain_output && !cells && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
+        let menu = App { name: "gallery", from_gallery: true, apps }
         run_app(mut menu,Options {})?
         return
     }
+    if !apps && args.len() > i && !names.contains(args[i]) && programs().contains(args[i]) {
+        apps = true
+        names = programs()
+    }
     if args.len() <= i || !names.contains(args[i]) {
-        std.sys.Stdio.write_out("${HELP}${std.text.join(names,"  ")}\n")?
+        std.sys.Stdio.write_out("${HELP}Widgets: ${std.text.join(examples(),"  ")}\nApps: ${std.text.join(programs(),"  ")}\n")?
         return
     }
     let app = App { name: args[i].clone(), n: number(args,i+3,0), m: number(args,i+4,0) }
+    app.apps = apps
+    if apps { app.program = Program.new(app.name,app.n,app.m) }
     if app.name == "logo" && args.len() > i+1 && args[i+1] == "small" { app.n = 1 }
     if !cells && !plain_output && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
-        let viewport: Viewport = if app.name == "logo" { .Inline(3) } else { .Fullscreen }
-        run_app(mut app,Options { viewport })?
+        let viewport: Viewport = if app.name == "logo" { .Inline(3) } else if app.name == "inline" { .Inline(8) } else { .Fullscreen }
+        run_app(mut app,Options { viewport, paste: apps })?
+        if apps && !app.program.output.is_empty() { std.sys.Stdio.write_out(app.program.output)? }
         return
     }
     let w = min(4096,number(args,i+1,80))
@@ -97,6 +108,9 @@ priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std
     let sink = TestBackend.new(w,h)
     let t = Terminal {}
     let area = sink.screen.area
+    if apps && args.len() > i+5 {
+        for event in decode_events(args[i+5]) { let _ = app.program.handle(event,area) }
+    }
     let now = std.sys.Clock.wall()
     t.draw(mut sink,area) { mut f =>
         let snapshot = app.clone()

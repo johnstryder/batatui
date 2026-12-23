@@ -66,6 +66,7 @@ test "batched UTF-8 keys, focus, mouse and bracketed paste" {
 @derive(Copy, Eq)
 pub enum Action { Continue, Redraw, Quit }
 pub trait Application {
+    fn wants_mouse(app: Self) -> bool { false }
     fn tick_interval(app: Self, fallback: i32) -> i32 { fallback }
     fn view(mut app: Self, mut frame: Frame, now: std.time.Timestamp)
     fn on_event(mut app: Self, event: Event, area: Rect) -> Action
@@ -114,6 +115,8 @@ pub fn run_app<A: Application>(mut app: A, opts: Options) needs { std.sys.Tty, s
     enter.push(terminal_modes(opts,true))
     std.sys.Stdio.write_out(enter)?
     let t = Terminal { viewport: opts.viewport }
+    let tracking = opts.mouse
+    defer { if tracking && !opts.mouse { std.sys.Stdio.write_out("\x1b[?1003l\x1b[?1006l") ?? () } }
     let redraw = true
     let screen = Rect {}
     loop {
@@ -123,6 +126,12 @@ pub fn run_app<A: Application>(mut app: A, opts: Options) needs { std.sys.Tty, s
             if t.count > 0 && app.on_event(.Resize(next),next) == .Quit { return }
             screen = next
             redraw = true
+        }
+        let wanted = opts.mouse || app.wants_mouse()
+        if tracking != wanted {
+            tracking = wanted
+            let code = if tracking { "h" } else { "l" }
+            std.sys.Stdio.write_out("\x1b[?1003$code\x1b[?1006$code")?
         }
         if redraw {
             let f = t.frame(opts.viewport.area(screen))
