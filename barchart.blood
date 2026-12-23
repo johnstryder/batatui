@@ -13,6 +13,7 @@ pub struct BarGroup {
     pub alignment: Alignment = .Left
 }
 pub struct BarChart {
+    pub symbols: BarSet = .NineLevels
     pub groups: Vec<BarGroup> = []
     pub direction: Direction = .Vertical
     pub bar_width: u64 = 1
@@ -28,7 +29,7 @@ priv fn BarChart.vertical_bar(chart: BarChart, mut b: Buffer, bar: Bar, r: Rect,
     let ticks = scale_ticks(bar.value,peak,r.h)
     let st = chart.bar_style.patch(bar.style)
     for i in 0..r.h {
-        let symbol = bar_symbol(sub(ticks,i*8))
+        let symbol = chart.symbols.symbol(sub(ticks,i*8))
         for x in r.x..r.right() { b.set(x,r.bottom()-1-i,symbol,st) }
     }
     let value = bar.display.clone() ?? "${bar.value}"
@@ -45,8 +46,10 @@ priv fn BarChart.horizontal_bar(chart: BarChart, mut b: Buffer, bar: Bar, r: Rec
     let size = sub(r.w,margin)
     let len = scale_ticks(bar.value,peak,size)/8
     let style = chart.bar_style.patch(bar.style)
+    let full = chart.symbols.symbol(8)
+    let empty = chart.symbols.symbol(0)
     for j in r.y..r.bottom() {
-        for i in 0..size { b.set(x+i,j,if i < len { "█" } else { " " },style) }
+        for i in 0..size { b.set(x+i,j,if i < len { full.clone() } else { empty.clone() },style) }
     }
     let y = r.y+r.h/2
     let _ = b.write(rect(r.x,y,min(margin,r.w),1),bar.label,chart.label_style)
