@@ -16,7 +16,7 @@ priv fn bat_pixels() -> Vec<str> {
         " #ssd#  #ggggggg",
         " #grrd##gggggggg",
         " #grpr#gggddgggg",
-        "#gsrpr#gg#ee#ggg",
+        "#gsrpr#gg#we#ggg",
         "#ggrrr#gd#ee#dgg",
         "#grdrr#gd####dgp",
         "#grdrd#dgrrgggdd",

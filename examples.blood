@@ -66,12 +66,14 @@ priv fn example_shadow(mut b: Buffer) {
     }
 }
 pub fn logo(small: bool) -> Text {
-    if small { text("█▀▀▄ ▄▀▀▄▝▜▛▘▄▀▀▄▝▜▛▘█  █ █\n█▄▄▀ █▀▀█ ▐▌ █▀▀█ ▐▌ ▀▄▄▀ █") }
-    else { text("▛▖▗▀▖▜▘▞▚▝▛▐ ▌▌\n▙▘▐▀▌▐ ▛▜ ▌▝▄▘▌") }
+    if small {
+        text("█▀▀▄ ▄▀▀▄ ▀█▀ ▄▀▀▄ ▀█▀ █  █ █\n█▀▀▄ █▀▀█  █  █▀▀█  █  █  █ █\n▀▀▀  ▀  ▀  ▀  ▀  ▀  ▀  ▀▀▀▀ ▀")
+    } else { text("▄▀▄▗▖▗▖▄▀▄\n▀ ▀▜██▛▀ ▀  BATATUI") }
 }
 priv fn example_logo(mut b: Buffer, small: bool) {
     let r = b.area
     let _ = b.write(r.row(0),"Powered by",Style {})
+    b.paint(rect(0,1,r.w,sub(r.h,1)),fg(coral()))
     BatatuiLogo { small }.render(rect(0,1,r.w,sub(r.h,1)),mut b)
 }
 

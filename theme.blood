@@ -1,0 +1,13 @@
+namespace batatui
+
+// Application palette. Library widgets inherit their caller's colors.
+priv fn ink() -> Color { rgb(0x14090e) }
+priv fn wine() -> Color { rgb(0x290e19) }
+priv fn garnet() -> Color { rgb(0x811331) }
+priv fn scarlet() -> Color { rgb(0xe32646) }
+priv fn coral() -> Color { rgb(0xff6375) }
+priv fn peach() -> Color { rgb(0xffb49b) }
+priv fn muted() -> Color { rgb(0xc8919a) }
+priv fn cream() -> Color { rgb(0xffeee2) }
+priv fn blood_style() -> Style { Style { fg: cream(), bg: ink() } }
+priv fn active_style() -> Style { Style { fg: cream(), bg: garnet(), add: BOLD } }

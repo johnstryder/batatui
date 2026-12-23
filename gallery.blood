@@ -16,7 +16,7 @@ priv fn gallery(mut app: App, mut frame: Frame) {
         if main.h >= 16 {
             frame.render_widget(BatatuiMascot {},cols[1].centered(32,16))
         } else {
-            frame.render_widget(BatatuiLogo { small: true },cols[1].centered(27,2))
+            frame.render_widget(BatatuiLogo { small: true },cols[1].centered(29,3))
         }
     }
     let border = Block { kind: .Rounded, title: " Examples ", border_style: fg(.DarkGray) }

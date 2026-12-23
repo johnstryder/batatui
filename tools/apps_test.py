@@ -61,7 +61,7 @@ def test_apps(directory):
         'async-github': [(None, b'Loading'), (None, b'Test PR 1'), (b'j'*28, b'Test PR 29')],
         'popup': [(None, b'Content'), (b'p', b'Lorem ipsum')],
         'demo': [(None, b'Crossterm Demo'), (b'l', b'Servers')],
-        'demo2': [(None, b'Ratatui'), (b'l', b'Ratatouille Recipe'), (b'l', b'Inbox')],
+        'demo2': [(None, b'Batatui'), (b'l', b'Ratatouille Recipe'), (b'l', b'Inbox')],
         'hyperlink': [(None, b'\x1b]8;;https://example.com\x07E\x1b]8;;\x07')],
         'inline': [(None, b'Progress'), (None, b'download')],
         'input-form': [(None, b'First Name'), (b'Ada\tLovelace\t36', b'36')],

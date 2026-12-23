@@ -1,10 +1,7 @@
 namespace batatui
 
-priv fn navy() -> Color { .Rgb(16,24,48) }
-priv fn silver() -> Color { .Rgb(188,188,188) }
-priv fn paper() -> Color { .Rgb(238,238,238) }
-priv fn demo_style() -> Style { Style { fg: silver(),bg: navy() } }
-priv fn demo_heading() -> Style { Style { fg: .White,add: BOLD } }
+priv fn demo_style() -> Style { Style { fg: rgb(0xf0ced0),bg: wine() } }
+priv fn demo_heading() -> Style { Style { fg: peach(),add: BOLD } }
 
 priv fn tab_rows(tab: u64) -> u64 { [0u64,11,5,29,0][tab] }
 pub fn Program.demo2_key(mut p: Program,key: str) {
@@ -20,18 +17,35 @@ pub fn Program.demo2_key(mut p: Program,key: str) {
         _ => {}
     }
 }
+// Sweep from vermilion through crimson into dark wine. Half blocks give the
+// gradient the same vertical resolution as the bat's pixels.
+priv fn ember(x: u64,y: u64,w: u64,h: u64) -> Color {
+    let v = (h-y)*100/h
+    let u = (w-x)*100/w
+    let glow = (v*3+u)/4
+    .Rgb((65+glow*19/10).to_u8(),(6+glow*glow/130).to_u8(),(25+glow*glow/180).to_u8())
+}
+priv fn dusk(mut b: Buffer,r: Rect) {
+    for y in 0..r.h {
+        for x in 0..r.w {
+            let up = ember(x,2*y,r.w,2*r.h)
+            let down = ember(x,2*y+1,r.w,2*r.h)
+            b.set(r.x+x,r.y+y,"▀",Style { fg: up,bg: down })
+        }
+    }
+}
 pub fn Program.demo2(p: Program,mut b: Buffer,today: std.time.Date) {
     let a = b.area
     let rows = split(a,.Vertical,[.Length(1),.Min(0),.Length(1)],0)
-    b.paint(a,Style { bg: navy() })
+    b.paint(a,blood_style())
     let head = split(rows[0],.Horizontal,[.Min(0),.Length(43)],0)
-    let _ = b.write(head[0],"Ratatui",Style { fg: paper(),add: BOLD })
-    Tabs { titles: [line(""),line(" Recipe "),line(" Email "),line(" Traceroute "),line(" Weather ")],
-        style: fg(rgb(0x808080)),highlight: Style { fg: paper(),add: BOLD|REVERSED },left: "",right: "",divider: plain(""),selected: .Some(p.n%5) }.render(head[1],mut b)
+    rich([span(" Batatui ",Style { fg: coral(),add: BOLD }),span(" /  Blood",fg(muted()))]).render(head[0],mut b)
+    Tabs { titles: [line(" About "),line(" Recipe "),line(" Email "),line(" Traceroute "),line(" Weather ")],
+        style: fg(muted()),highlight: active_style(),left: "",right: "",divider: plain(""),selected: .Some(p.n%5) }.render(head[1],mut b)
     let r = rows[1]
-    rgb_swatch(mut b,r,0)
+    dusk(mut b,r)
     let center = r.inner(2,1)
-    if p.n%5 != 0 { b.clear(center); if p.n%5 != 2 { b.paint(center,demo_style()) } }
+    if p.n%5 != 0 { b.clear(center); b.paint(center,demo_style()) }
     let i = p.indices[p.n%5]
     match p.n%5 {
         0 => about_page(mut b,r,i)
@@ -40,26 +54,28 @@ pub fn Program.demo2(p: Program,mut b: Buffer,today: std.time.Date) {
         3 => route_page(mut b,center,i)
         _ => forecast_page(mut b,center.inner(2,1),i,today)
     }
-    let footer = Line { alignment: .Some(.Center),style: Style { fg: .Indexed(236),bg: .Indexed(232) } }
+    let footer = Line { alignment: .Some(.Center),style: blood_style() }
     for pair in [("H/←","Left"),("L/→","Right"),("K/↑","Up"),("J/↓","Down"),("D/Del","Destroy"),("Q/Esc","Quit")] {
         let (key,word) = pair.clone()
-        footer.spans.push(span(" $key ",Style { fg: rgb(0x080808),bg: rgb(0x444444) }))
-        footer.spans.push(span(" $word ",Style { fg: rgb(0x444444),bg: rgb(0x080808) }))
+        footer.spans.push(span(" $key ",Style { fg: peach(),bg: wine(),add: BOLD }))
+        footer.spans.push(span(" $word ",fg(muted())))
     }
     footer.render(rows[2],mut b)
     if p.destroy { drip(mut b,sub(p.ticks,120)) }
 }
 priv fn about_page(mut b: Buffer,r: Rect,i: u64) {
-    let cols = split(r,.Horizontal,[.Length(34),.Min(0)],0)
-    let box = cols[1].inner(2,4)
+    let cols = split(r,.Horizontal,[.Length(36),.Min(0)],0)
+    let box = cols[1].inner(2,0).centered(41,10)
     b.clear(box)
-    b.paint(box,demo_style())
-    let a = box.inner(2,1)
-    let block = Block { title: " Ratatui ",title_alignment: .Center,borders: TOP,border_style: Style { fg: silver(),add: BOLD } }
-    block.render(a,mut b)
-    let s = "- cooking up terminal user interfaces -\n\n    Ratatui is a Rust crate that provides widgets (e.g. Paragraph, Table) and draws them to the screen efficiently every frame."
-    Paragraph { content: text(s),wrap: true,trim: true }.render(block.inner(a),mut b)
-    BatatuiMascot { blink: i%2 == 1 }.render(cols[0].inner(2,0),mut b)
+    b.paint(box,blood_style())
+    let block = Block { kind: .Rounded,border_style: fg(peach()) }
+    block.render(box,mut b)
+    let a = block.inner(box)
+    let mark = a.centered(29,6)
+    b.paint(mark,fg(coral()))
+    BatatuiLogo { small: true }.render(mark,mut b)
+    centered(mut b,rect(a.x,mark.y+4,a.w,sub(mark.h,4)),"A Blood library for cooking up\nterminal user interfaces",fg(cream()))
+    BatatuiMascot { blink: i%2 == 1 }.render(cols[0].centered(32,16),mut b)
 }
 priv fn slim_scroll(mut b: Buffer,r: Rect,count: u64,i: u64,viewport: u64,left: bool) {
     Scrollbar { orientation: if left { .VerticalLeft } else { .VerticalRight },begin: plain(""),end: plain(""),
@@ -72,7 +88,7 @@ priv fn recipe_page(mut b: Buffer,r: Rect,i: u64) {
     let instructions = Text {}
     for pair in recipe_steps() {
         let (step,s) = pair.clone()
-        instructions.lines.push(rich([span(step,demo_heading()),span(s,fg(.Gray))]))
+        instructions.lines.push(rich([span(step,demo_heading()),span(s,fg(cream()))]))
     }
     Paragraph { content: instructions,wrap: true,trim: true }.render(Rect { w: sub(cols[0].w,1),..cols[0] },mut b)
     let header = row(["Qty","Ingredient"])
@@ -85,15 +101,15 @@ priv fn recipe_page(mut b: Buffer,r: Rect,i: u64) {
         rows.push(move rr)
     }
     let state = Selection { selected: .Some(i) }
-    Table { rows,header: .Some(move header),widths: [.Length(7),.Length(30)],row_highlight: fg(.LightYellow) }.render(cols[1],mut b,mut state)
+    Table { rows,header: .Some(move header),widths: [.Length(7),.Length(30)],row_highlight: fg(coral()) }.render(cols[1],mut b,mut state)
 }
 priv fn email_page(mut b: Buffer,r: Rect,i: u64) {
     let parts = split(r,.Vertical,[.Length(5),.Min(0)],0)
     let top = split(parts[0],.Vertical,[.Length(1),.Min(0)],0)
     Tabs { titles: [line(" Inbox "),line(" Sent "),line(" Drafts ")],divider: plain(""),
-        style: Style { fg: rgb(0x808080),bg: navy() },highlight: Style { fg: paper(),bg: navy(),add: BOLD } }.render(top[0],mut b)
+        style: Style { fg: muted(),bg: wine() },highlight: Style { fg: cream(),bg: wine(),add: BOLD } }.render(top[0],mut b)
     let data = mailbox()
-    let list = List { items: [],style: demo_style(),highlight: fg(rgb(0xc0c060)),symbol: plain(">>") }
+    let list = List { items: [],style: demo_style(),highlight: fg(coral()),symbol: plain(">>") }
     let w: u64 = 0
     for msg in data { let (from,_,_) = msg.clone(); w = max(w,width(from)) }
     for msg in data {
@@ -121,24 +137,24 @@ priv fn route_page(mut b: Buffer,r: Rect,i: u64) {
     let header = row(["Host","Address"])
     header.style = mods(BOLD|UNDERLINED)
     let state = Selection { selected: .Some(i) }
-    let table = Table { rows: [],header: .Some(move header),widths: [.Max(100),.Length(15)],row_highlight: fg(rgb(0xc0c060)) }
+    let table = Table { rows: [],header: .Some(move header),widths: [.Max(100),.Length(15)],row_highlight: fg(coral()) }
     for hop in hops { let (host,address,_) = hop.clone(); table.rows.push(row([host,address])) }
     table.render(rect(a.x+1,a.y+2,sub(a.w,2),sub(a.h,3)),mut b,mut state)
     slim_scroll(mut b,rect(a.x,a.y+3,a.w+1,sub(a.h,4)),hops.len(),i,0,true)
     let ping = ping_samples()
     b.label(rows[1].row(0),"Ping",.Center,Style {})
-    let spark = Sparkline { style: fg(paper()) }
+    let spark = Sparkline { style: fg(cream()) }
     for j in 0..ping.len() { spark.data.push(SparklineBar { value: .Some(ping[(i+j)%ping.len()]) }) }
     spark.render(rect(a.x,rows[1].y+1,a.w,sub(rows[1].h,1)),mut b)
     let right = cols[1]
     let map = Canvas.new(rect(right.x+1,right.y+1,sub(right.w,1),sub(right.h,1)),Bounds { left: 112.0,right: 155.0,bottom: -46.0,top: -11.0 },.HalfBlock)
-    map.world(true,silver())
+    map.world(true,muted())
     if i+1 < hops.len() {
         let (_,_,start) = hops[i].clone()
         let (_,_,end) = hops[i+1].clone()
-        map.segment(start,end,rgb(0x4060c0),.None)
-        map.dot(start,rgb(0x40c060))
-        map.dot(end,rgb(0xc06060))
+        map.segment(start,end,scarlet(),.None)
+        map.dot(start,peach())
+        map.dot(end,coral())
     }
     map.finish(mut b)
 }
@@ -146,7 +162,7 @@ priv fn forecast_page(mut b: Buffer,r: Rect,i: u64,date: std.time.Date) {
     let layout = split(r,.Vertical,[.Min(0),.Length(1),.Length(1)],0)
     let cols = split(layout[0],.Horizontal,[.Length(23),.Min(0)],0)
     let store = CalendarEventStore {}
-    store.add(date,Style { fg: .Red,add: BOLD })
+    store.add(date,Style { fg: coral(),add: BOLD })
     let cal = cols[0]
     Monthly { date,events: store,month_header: .Some(mods(BOLD)),weekdays: .Some(mods(ITALIC)) }.render(rect(cal.x,cal.y+2,cal.w,sub(cal.h,2)),mut b)
     let rows = split(cols[1],.Vertical,[.Length(29),.Min(0)],0)
@@ -155,20 +171,20 @@ priv fn forecast_page(mut b: Buffer,r: Rect,i: u64,date: std.time.Date) {
     let bars = BarGroup {}
     for n in 0..7 {
         let v = temps[n]
-        let c = if v > 70 { Color.Red } else { Color.Yellow }
+        let c = if v > 70 { scarlet() } else { peach() }
         bars.bars.push(Bar { value: v,label: days[n].clone(),display: .Some("$v°"),style: fg(c),
-            value_style: Style { fg: if v > 70 { .Gray } else { .DarkGray },bg: c,add: BOLD } })
+            value_style: Style { fg: if v > 70 { cream() } else { ink() },bg: c,add: BOLD } })
     }
     BarChart { groups: [move bars],bar_width: 3 }.render(rows[0],mut b)
-    let bg = rgb(0x203060)
+    let bg = garnet()
     let seasons = BarGroup { label: "GPU",bars: [Bar { value: 51,display: .Some("Winter 37-51") },Bar { value: 65,display: .Some("Spring 40-65") },
         Bar { value: 77,display: .Some("Summer 54-77") },Bar { value: 71,display: .Some("Fall 41-71"),value_style: mods(BOLD) }] }
     let h = rows[1]
-    BarChart { groups: [seasons],direction: .Horizontal,bar_style: fg(bg),value_style: Style { fg: .Gray,bg } }.render(rect(h.x,h.y+2,h.w,sub(h.h,2)),mut b)
+    BarChart { groups: [seasons],direction: .Horizontal,bar_style: fg(bg),value_style: Style { fg: cream(),bg } }.render(rect(h.x,h.y+2,h.w,sub(h.h,2)),mut b)
     let percent = min(100,i*3)
-    let tone = hue(90.0-percent.to_f32()*0.6)
+    let tone = hue(15.0+percent.to_f32()*0.15)
     let label = if percent == 100 { "Download Complete!" } else { "Downloading: $percent%" }
-    LineGauge { ratio: percent.to_f64()/100.0,label: .Some(line(label)),full: "━",empty: "━",style: fg(.LightBlue),
+    LineGauge { ratio: percent.to_f64()/100.0,label: .Some(line(label)),full: "━",empty: "━",style: fg(peach()),
         filled: fg(hue_value(tone,1.0)),unfilled: fg(hue_value(tone,0.5)) }.render(layout[2],mut b)
 }
 priv fn drip(mut b: Buffer,tick: u64) {
