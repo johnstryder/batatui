@@ -61,6 +61,7 @@ pub struct Frame {
     pub cursor: Option<(u64,u64)> = .None
 }
 pub struct Terminal {
+    pub viewport: Viewport = .Fullscreen
     pub previous: Buffer = Buffer { area: Rect {}, cells: [] }
     pub count: u64 = 0
 }
@@ -68,16 +69,26 @@ pub fn Terminal.frame(t: Terminal, area: Rect) -> Frame {
     Frame { buffer: Buffer.new(area), count: t.count }
 }
 pub fn Terminal.flush(mut t: Terminal, move f: Frame) -> str {
+    let output = ansi_diff(t.previous,f,t.viewport)
+    t.previous = move f.buffer
+    t.count += 1
+    output
+}
+priv fn ansi_diff(prev: Buffer, f: Frame, viewport: Viewport) -> str {
     let a = f.buffer.area
     let out = "\x1b[?25l"
-    if a != t.previous.area { out.push("\x1b[0m\x1b[2J") }
-    let changes = t.previous.diff(f.buffer)
+    if a != prev.area && viewport == .Fullscreen { out.push("\x1b[0m\x1b[2J") }
+    let changes = prev.diff(f.buffer)
     let next = a.w*a.h
     let last = Style {}
     for i in changes {
         let c = f.buffer.cells[i]
         if i != next || i%a.w == 0 {
-            out.push("\x1b[${a.y+i/a.w+1};${a.x+i%a.w+1}H")
+            if viewport is .Inline(_) {
+                out.push("\x1b[u")
+                if i/a.w > 0 { out.push("\x1b[${i/a.w}B") }
+                out.push("\x1b[${i%a.w+1}G")
+            } else { out.push("\x1b[${a.y+i/a.w+1};${a.x+i%a.w+1}H") }
         }
         if c.style != last { out.push(c.style.ansi()); last = c.style }
         out.push(c.symbol)
@@ -88,8 +99,6 @@ pub fn Terminal.flush(mut t: Terminal, move f: Frame) -> str {
         let (x,y) = pos
         out.push("\x1b[${y+1};${x+1}H\x1b[?25h")
     }
-    t.previous = move f.buffer
-    t.count += 1
     out
 }
 test "terminal emits a minimal second frame" {
