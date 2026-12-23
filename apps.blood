@@ -2,10 +2,10 @@ namespace batatui
 
 priv fn programs() -> Vec<str> {
     ["advanced-widget-impl","calendar-explorer","canvas","chart","color-explorer",
-        "colors-rgb","custom-widget","gauge","hello-world","hyperlink",
-        "input-form","minimal","modifiers","mouse-drawing","panic",
-        "popup","release-header","scrollbar","todo-list","user-input",
-        "weather","widget-ref-container"]
+        "colors-rgb","constraint-explorer","constraints","custom-widget","flex",
+        "gauge","hello-world","hyperlink","input-form","minimal",
+        "modifiers","mouse-drawing","panic","popup","release-header",
+        "scrollbar","todo-list","user-input","weather","widget-ref-container"]
 }
 
 pub struct Program {
@@ -22,6 +22,8 @@ pub struct Program {
     pub fps: u64 = 0
     pub first_ns: i64 = 0
     pub frames: u64 = 0
+    pub gap: i64 = 0
+    pub constraints: Vec<Constraint> = [.Length(20),.Length(20),.Length(20)]
     pub output: str = ""
 }
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
@@ -88,6 +90,8 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         "scrollbar" => p.scroll_key(key)
         "gauge" => { if key == " " || key == "\r" || key == "\n" { p.paused = false; p.ticks += 1 } }
         "chart" => {}
+        "constraints" | "flex" => p.layout_key(key)
+        "constraint-explorer" => p.explorer_key(key)
         "hello-world" => {}
         _ => { return .Quit }
     }
@@ -121,6 +125,8 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         "chart" => chart_app(mut f.buffer,p.ticks)
         "color-explorer" => color_explorer(mut f.buffer)
         "colors-rgb" => colors_rgb(mut f.buffer,p.ticks,p.fps)
+        "constraints" | "flex" => p.layout_view(mut f.buffer)
+        "constraint-explorer" => p.explorer(mut f.buffer)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)

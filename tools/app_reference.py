@@ -26,9 +26,9 @@ CALLS = {
     'gauge': 'let mut a=App::default();a.start();for _ in 0..n {a.update(f.area().width)} f.render_widget(&a,f.area())',
     'canvas': 'let mut a=App::new();for _ in 0..n {a.on_tick()} a.render(f)',
     'chart': 'let mut a=App::new();for _ in 0..n {a.on_tick()} a.render(f)',
-    'constraints': 'f.render_widget(App::default(),f.area())',
-    'flex': 'f.render_widget(App::new(),f.area())',
-    'constraint-explorer': 'f.render_widget(&App::default(),f.area())',
+    'constraints': 'let mut a=App::default();for _ in 0..n {a.next()} a.update_max_scroll_offset();f.render_widget(a,f.area())',
+    'flex': 'let mut a=App::new();for _ in 0..n {a.next()} f.render_widget(a,f.area())',
+    'constraint-explorer': 'let mut a=App::default();a.insert_test_defaults();f.render_widget(&a,f.area())',
     'colors-rgb': 'f.render_widget(&mut App::default(),f.area())',
 }
 
