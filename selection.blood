@@ -20,6 +20,38 @@ pub fn Selection.previous(mut state: Selection) {
     if state.selected is .Some(i) { state.selected = .Some(sub(i,1)) }
     else { state.selected = .Some(std.u64.MAX) }
 }
+pub fn Selection.select_cell(mut state: Selection, pos: Option<(u64,u64)>) {
+    if pos is .Some(pair) {
+        let (row_index,column) = pair
+        state.selected = .Some(row_index)
+        state.column = .Some(column)
+    } else { state.select(.None); state.column = .None }
+}
+pub fn Selection.selected_cell(state: Selection) -> Option<(u64,u64)> {
+    let .Some(i) = state.selected else { return .None }
+    let .Some(j) = state.column else { return .None }
+    .Some((i,j))
+}
+pub fn Selection.first(mut state: Selection) { state.select(.Some(0)) }
+pub fn Selection.last(mut state: Selection) { state.select(.Some(std.u64.MAX)) }
+pub fn Selection.next_column(mut state: Selection) {
+    if state.column is .Some(i) { state.column = .Some(min(i,std.u64.MAX-1)+1) }
+    else { state.column = .Some(0) }
+}
+pub fn Selection.previous_column(mut state: Selection) {
+    if state.column is .Some(i) { state.column = .Some(sub(i,1)) }
+    else { state.column = .Some(std.u64.MAX) }
+}
+priv fn shifted(value: u64, amount: i64) -> u64 {
+    if amount < 0 { return sub(value,(-(amount+1)).to_u64()+1) }
+    value+min(amount.to_u64(),std.u64.MAX-value)
+}
+pub fn Selection.scroll_rows(mut state: Selection, amount: i64) {
+    state.selected = .Some(shifted(state.selected ?? 0,amount))
+}
+pub fn Selection.scroll_columns(mut state: Selection, amount: i64) {
+    state.column = .Some(shifted(state.column ?? 0,amount))
+}
 priv fn selection_width(mode: HighlightSpacing, selected: Option<u64>, symbol: Span) -> u64 {
     if mode == .Never || (mode == .WhenSelected && selected.is_none()) { return 0 }
     width(symbol.content)
@@ -66,9 +98,10 @@ pub struct List {
 }
 pub fn List.render(list: List, area: Rect, mut b: Buffer, mut state: Selection) {
     let r = area.intersection(b.area)
+    if r.empty() { return }
     b.paint(r,list.style)
     let heights: Vec<u64> = []
-    for item in list.items { heights.push(max(1,item.lines.len())) }
+    for item in list.items { heights.push(max(1,item.height())) }
     let (start,end) = visible(mut state,heights,r.h,list.scroll_padding)
     let prefix = min(r.w,selection_width(list.spacing,state.selected,list.symbol))
     let off: u64 = 0
@@ -79,14 +112,18 @@ pub fn List.render(list: List, area: Rect, mut b: Buffer, mut state: Selection) 
         off += h
         b.paint(a,list.items[i].style)
         let selected = state.selected == .Some(i)
+        for j in 0..list.items[i].height() {
+            let l = list.items[i].lines[j].clone()
+            if l.alignment.is_none() { l.alignment = list.items[i].alignment }
+            l.render(rect(r.x+prefix,y+j,r.w-prefix,1),mut b)
+        }
         if selected { b.paint(a,list.highlight) }
+        if prefix == 0 { continue }
         for j in 0..h {
+            let marker = rect(r.x,y+j,prefix,1)
             if selected && (j == 0 || list.repeat_symbol) {
-                let _ = b.write(rect(r.x,y+j,prefix,1),list.symbol.content,list.symbol.style)
-            }
-            if j < list.items[i].lines.len() {
-                list.items[i].lines[j].render(rect(r.x+prefix,y+j,r.w-prefix,1),mut b)
-            }
+                let _ = b.write(marker,list.symbol.content,list.symbol.style)
+            } else { let _ = b.write(marker,repeat(" ",prefix),Style {}) }
         }
     }
 }
@@ -157,11 +194,17 @@ pub struct Table {
 }
 pub fn Table.render(t: Table, area: Rect, mut b: Buffer, mut state: Selection) {
     let a = area.intersection(b.area)
+    if a.empty() { return }
     b.paint(a,t.style)
-    let prefix = min(a.w,selection_width(t.spacing,state.selected,t.symbol))
+    if t.rows.is_empty() { state.select(.None) }
     let heights: Vec<u64> = []
     let count: u64 = 0
     for rr in t.rows { heights.push(rr.size()); count = max(count,rr.cells.len()) }
+    if t.header is .Some(head) { count = max(count,head.cells.len()) }
+    if t.footer is .Some(foot) { count = max(count,foot.cells.len()) }
+    if count == 0 { state.column = .None }
+    else if state.column is .Some(i) { state.column = .Some(min(count-1,i)) }
+    let prefix = min(a.w,selection_width(t.spacing,state.selected,t.symbol))
     let widths = t.widths.clone()
     if widths.is_empty() {
         for _ in 0..count { widths.push(.Length(a.w/count)) }
@@ -207,4 +250,26 @@ test "selection scrolls past variable-height items and clamps" {
     List { items: [text("a\nb"),text("c"),text("d")] }.render(rect(0,0,6,2),mut b,mut state)
     assert state.offset == 1 && state.selected == .Some(2)
     assert b.plain() == "c     \nd     \n"
+}
+test "selection clamps to data columns and clears on empty tables" {
+    let s = Selection {}
+    s.last()
+    s.previous_column()
+    let a = rect(0,0,8,2)
+    let b = Buffer.new(a)
+    Table { rows: [row(["a","b"]),row(["c","d"])] }.render(a,mut b,mut s)
+    assert s.selected_cell() == .Some((1,1))
+    s.scroll_rows(-4)
+    s.scroll_columns(-2)
+    assert s.selected_cell() == .Some((0,0))
+    Table { rows: [] }.render(a,mut b,mut s)
+    assert s.selected.is_none() && s.column.is_none()
+}
+test "selection overrides content color then applies its own marker style" {
+    let a = rect(0,0,3,1)
+    let b = Buffer.new(a)
+    let s = Selection { selected: .Some(0) }
+    let item = Text { lines: [rich([span("A",fg(.Red))])] }
+    List { items: [item], highlight: fg(.Yellow), symbol: span(">",fg(.Green)) }.render(a,mut b,mut s)
+    assert b.cells[0].style.fg == .Green && b.cells[1].style.fg == .Yellow
 }
