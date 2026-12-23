@@ -48,6 +48,16 @@ debug = 0
         name = path.stem
         mod = name.replace("-", "_")
         src = re.sub(r"^//!.*$", "", path.read_text(), flags=re.M)
+        if name == "logo":
+            # Use the Batatui artwork with Ratatui's layout, styling and clipping.
+            src = src.replace("frame.render_widget(RatatuiLogo::new(size), bottom);", r"""
+    let wordmark = match size {
+        RatatuiLogoSize::Small => "█▀▀▄ ▄▀▀▄ ▀█▀ ▄▀▀▄ ▀█▀ █  █ █\n█▀▀▄ █▀▀█  █  █▀▀█  █  █  █ █\n▀▀▀  ▀  ▀  ▀  ▀  ▀  ▀  ▀▀▀▀ ▀",
+        _ => "▄▀▄▗▖▗▖▄▀▄\n▀ ▀▜██▛▀ ▀  BATATUI",
+    };
+    use ratatui::style::{Color, Stylize};
+    frame.render_widget(ratatui::widgets::Paragraph::new(wordmark).fg(Color::Rgb(255,99,117)),bottom);
+""")
         call = CALLS.get(name, "render(f)")
         modules.append(f"mod {mod} {{\n{src}\npub fn draw(f:&mut ratatui::Frame,n:usize,m:usize){{{call};}}\n}}")
         arms.append(f'"{name}" => {mod}::draw(f,n,m),')

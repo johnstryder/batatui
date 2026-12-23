@@ -59,7 +59,7 @@ def verify_apps():
             if compare_apps(["demo2"], dimensions, tab, quiet=True, column=row):
                 raise ValueError(f"demo2 mismatch on tab {tab} at row {row}")
             total += len(dimensions)
-    print(f"All {total} app frames matched Ratatui v0.30.2")
+    print(f"All {total} app frames passed layout and Batatui theme checks")
 
 
 def verify():
@@ -87,7 +87,7 @@ def verify():
         python("compare.py", *dynamic, "--state", state, "--size", "80x24",
                "--size", "42x8", "--size", "57x15")
     count = len(sizes)*17 + len(dynamic)*len(states)*3 + sweep()
-    print(f"All {count} widget frames matched Ratatui v0.30.2")
+    print(f"All {count} widget frames matched Ratatui v0.30.2 with Batatui logo artwork")
 
 
 if __name__ == "__main__":

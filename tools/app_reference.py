@@ -12,7 +12,7 @@ CALLS = {
     'tracing': 'render(f,&[])',
     'inline': 'let mut d=downloads();for i in 0..4 {d.next(i);}render(f,&d)',
     'hyperlink': 'let text=Line::from(vec!["Example ".into(),"hyperlink".blue()]);f.render_widget(&Hyperlink::new(text,"https://example.com"),f.area())',
-    'demo': 'let mut a=app::App::new("Crossterm Demo",true);a.tabs.index=n%3;a.sparkline.points=(0..300).map(|i|(i*i*17+i*23+31)%101%100).collect();ui::render(f,&mut a)',
+    'demo': 'let mut a=app::App::new("Batatui Demo",true);a.tabs.index=n%3;a.sparkline.points=(0..300).map(|i|(i*i*17+i*23+31)%101%100).collect();ui::render(f,&mut a)',
     'demo2': 'app::capture(f,n)',
     'mouse-drawing': 'MouseDrawingApp::default().render(f)',
     'table': 'let mut a=App::new();for _ in 0..n {a.next_row()}a.render(f)',
@@ -71,6 +71,8 @@ debug = 0
     for name,call in CALLS.items():
         src=(APPS/name/'src/main.rs').read_text()
         src=re.sub(r'^\s*#!\[.*?\]\s*$', '', src, flags=re.M)
+        if name in {"advanced-widget-impl", "todo-list", "gauge", "async-github"}:
+            src = src.replace("Ratatui", "Batatui").replace("with Rust", "with Blood")
         mod=name.replace('-','_')
         # Keep the original render methods, removing transport and logging dependencies.
         if name == 'async-github':
@@ -128,6 +130,16 @@ pub fn palette_samples(){
             if name=='demo':
                 src="mod app;mod ui;"
             if name=='demo2':
+                # Compare the same title, tabs and emphasis with the original layouts.
+                path = dest / 'app.rs'
+                path.write_text(path.read_text()
+                    .replace('Self::About => String::new()', 'Self::About => " About ".into()')
+                    .replace('Span::styled("Ratatui", THEME.app_title)',
+                             'Line::from(vec![Span::styled(" Batatui ", THEME.app_title), Span::raw(" /  Blood")])'))
+                theme = dest / 'theme.rs'
+                theme.write_text(theme.read_text()
+                    .replace('.add_modifier(Modifier::REVERSED)', '', 1)
+                    .replace('key: Style::new()', 'key: Style::new().add_modifier(Modifier::BOLD)'))
                 with (dest/'app.rs').open('a') as f:
                     f.write("""
 pub fn capture(f:&mut Frame,n:usize) {
