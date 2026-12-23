@@ -23,7 +23,7 @@ CALLS = {
     'release-header': 'render(f)',
     'scrollbar': 'App::default().render(f)',
     'weather': 'render(f,&(0..24).map(|i|50+((i*17+7)%40) as u8).collect::<Vec<_>>())',
-    'gauge': 'let mut a=App::default();for _ in 0..n {a.update(f.area().width)} f.render_widget(&a,f.area())',
+    'gauge': 'let mut a=App::default();a.start();for _ in 0..n {a.update(f.area().width)} f.render_widget(&a,f.area())',
     'canvas': 'let mut a=App::new();for _ in 0..n {a.on_tick()} a.render(f)',
     'chart': 'let mut a=App::new();for _ in 0..n {a.on_tick()} a.render(f)',
     'constraints': 'f.render_widget(App::default(),f.area())',
