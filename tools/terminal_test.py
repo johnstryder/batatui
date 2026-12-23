@@ -14,31 +14,32 @@ BIN = Path(__file__).resolve().parents[1] / "bloody_ratatui"
 def resize(fd, w, h):
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", h, w, 0, 0))
 
-def until(fd, expected, timeout=4):
-    result = bytearray()
+def until(fd, pending, expected, timeout=4):
+    result = pending
     deadline = time.monotonic() + timeout
     while expected not in result and time.monotonic() < deadline:
         if select.select([fd], [], [], 0.1)[0]:
             result += os.read(fd, 65536)
     assert expected in result, (expected, result[-180:])
-    return result
+    del pending[:pending.index(expected)+len(expected)]
 
 def exercise(name, steps):
     master, slave = pty.openpty()
     resize(slave, 80, 24)
     saved = termios.tcgetattr(slave)
+    pending = bytearray()
     proc = subprocess.Popen([BIN]+([name] if name else []), stdin=slave, stdout=slave, stderr=slave)
     try:
-        until(master, b"\x1b[s" if name == "logo" else b"\x1b[?1049h")
+        until(master,pending, b"\x1b[s" if name == "logo" else b"\x1b[?1049h")
         for key, expected in steps:
             if key == "resize":
                 resize(slave, 91, 28)
             elif key:
                 os.write(master,key)
-            until(master,expected)
+            until(master,pending,expected)
         os.write(master,b"q")
         if name != "logo":
-            until(master,b"\x1b[?1049l")
+            until(master,pending,b"\x1b[?1049l")
         assert proc.wait(timeout=3) == 0
         assert termios.tcgetattr(slave) == saved, f"raw mode leaked in {name}"
     finally:

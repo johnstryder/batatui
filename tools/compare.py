@@ -21,7 +21,10 @@ if __name__ == '__main__':
     p.add_argument('--bin',default=str(ROOT / 'bloody_ratatui'))
     args=p.parse_args()
     passed=failed=0
-    for name in args.names or sorted(f.stem for f in EXAMPLES.glob('*.rs')):
+    names = args.names or sorted(f.stem for f in EXAMPLES.glob("*.rs"))
+    if not args.names and len(names) != 17:
+        p.error("Expected 17 tagged widget examples. Run python3 tools/reference.py first.")
+    for name in names:
         for size in args.size or ['40x12','80x24','121x39']:
             w,h=map(int,size.split('x'))
             n,m=map(int,args.state.split(','))
