@@ -6,7 +6,17 @@ pub struct Line {
     pub style: Style = Style {}
     pub alignment: Option<Alignment> = .None
 }
-pub struct Text { pub lines: Vec<Line> = [], pub style: Style = Style {} }
+pub struct Text {
+    pub lines: Vec<Line> = []
+    pub style: Style = Style {}
+    pub alignment: Option<Alignment> = .None
+}
+pub fn Text.width(t: Text) -> u64 {
+    let longest: u64 = 0
+    for l in t.lines { longest = max(longest,l.width()) }
+    longest
+}
+pub fn Text.height(t: Text) -> u64 { t.lines.len() }
 pub fn span(s: str, style: Style) -> Span { Span { content: s.clone(), style } }
 pub fn plain(s: str) -> Span { span(s,Style {}) }
 pub fn line(s: str) -> Line { Line { spans: [plain(s)] } }
@@ -94,6 +104,33 @@ priv fn wrap_end(gs: Vec<Glyph>, start: u64, w: u64) -> u64 {
     }
     gs.len()
 }
+priv fn Paragraph.run_bounds(p: Paragraph, gs: Vec<Glyph>, offset: u64, w: u64) -> (u64,u64,u64) {
+    if !p.wrap { return (offset,gs.len(),gs.len()) }
+    let start = offset
+    if p.trim {
+        while start < gs.len() && gs[start].space { start += 1 }
+    }
+    let end = wrap_end(gs,start,w)
+    let next = if end < gs.len() && gs[end].space { end+1 } else { end }
+    (start,end,next)
+}
+pub fn Paragraph.line_count(p: Paragraph, w: u64) -> u64 {
+    if w == 0 { return 0 }
+    if !p.wrap { return p.content.height() }
+    let count: u64 = 0
+    for l in p.content.lines {
+        let gs = glyphs(l)
+        let offset: u64 = 0
+        loop {
+            let (_,_,next) = p.run_bounds(gs,offset,w)
+            count += 1
+            if next >= gs.len() { break }
+            offset = next
+        }
+    }
+    count
+}
+pub fn Paragraph.line_width(p: Paragraph) -> u64 { p.content.width() }
 pub fn Paragraph.render(p: Paragraph, area: Rect, mut b: Buffer) {
     let r = b.area.intersection(area)
     if r.empty() { return }
@@ -101,23 +138,18 @@ pub fn Paragraph.render(p: Paragraph, area: Rect, mut b: Buffer) {
     let row: u64 = 0
     for l in p.content.lines {
         let gs = glyphs(l)
-        let start: u64 = 0
-        let align = l.alignment ?? p.alignment
+        let cursor: u64 = 0
+        let align = l.alignment ?? (p.content.alignment ?? p.alignment)
         loop {
-            if p.wrap && p.trim {
-                while start < gs.len() && gs[start].space { start += 1 }
-            }
-            let end = if p.wrap { wrap_end(gs,start,r.w) } else { gs.len() }
+            let (start,end,next) = p.run_bounds(gs,cursor,r.w)
             if row >= p.scroll_y {
                 let offset = if !p.wrap && align == .Left { p.scroll_x } else { 0 }
                 draw_run(mut b,r.row(row-p.scroll_y),gs,start,end,align,offset,false)
             }
             row += 1
             if row >= p.scroll_y+r.h { return }
-            if end >= gs.len() { break }
-            start = end
-            if gs[start].space { start += 1 }
-            if start == gs.len() { break }
+            if next >= gs.len() { break }
+            cursor = next
         }
     }
 }
@@ -129,4 +161,14 @@ test "styled wrapping and scrolling across span boundaries" {
     assert b.cells[6].symbol == "t"
     assert b.cells[10].style.add == BOLD
     assert masked("a👋","*") == "**"
+}
+test "paragraph measures wrapped rows before applying scroll" {
+    let p = Paragraph { content: text("abc xyz\n猫\n\n1234567"), wrap: true, scroll_y: 1 }
+    assert p.line_width() == 7
+    assert p.line_count(0) == 0
+    assert p.line_count(3) == 7
+    let a = rect(0,0,3,6)
+    let b = Buffer.new(a)
+    p.render(a,mut b)
+    assert b.plain() == "xyz\n猫 \n   \n123\n456\n7  \n"
 }
