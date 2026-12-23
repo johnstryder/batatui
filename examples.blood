@@ -73,3 +73,41 @@ priv fn example_logo(mut b: Buffer, small: bool) {
     let _ = b.write(r.row(0),"Powered by",Style {})
     Paragraph { content: logo(small) }.render(rect(0,1,r.w,sub(r.h,1)),mut b)
 }
+
+priv fn example_gauge(mut b: Buffer) {
+    heading(mut b,"Gauge Widget"," (Press 'q' to quit)")
+    let rows = split(b.area,.Vertical,[.Length(1),.Max(2),.Fill(1)],1)
+    Gauge { ratio: 0.8, style: mods(BOLD), gauge_style: Style { fg: .Blue, bg: .Black },
+        label: .Some(plain("Year Progress")) }.render(rows[1],mut b)
+    LineGauge { ratio: 0.42, label: .Some(line("❤️ HP")), full: "━", empty: "━",
+        filled: Style { fg: .White, bg: .Red, add: BOLD }, unfilled: Style { fg: .Gray, bg: .Black } }.render(rows[2],mut b)
+}
+priv fn example_line_gauge(mut b: Buffer, columns: u64) {
+    let a = b.area
+    Paragraph { content: text("LineGauge Example"), alignment: .Center, style: mods(BOLD) }.render(a.row(0),mut b)
+    let help = "(Press 'SPACE' to start/stop progress, 'r' to reset progress, 'q' to quit)"
+    Paragraph { content: text(help), alignment: .Center }.render(a.row(1),mut b)
+    let full = ["─","⣿","▰"]
+    let empty = ["─","⣿","▱"]
+    let active: Vec<u8> = [149,45,75]
+    let inactive: Vec<u8> = [58,24,25]
+    let regions = split(rect(0,3,a.w,sub(a.h,3)),.Vertical,[.Length(2),.Length(2),.Length(2)],0)
+    for i in 0..3 {
+        LineGauge { ratio: columns.to_f64()/a.w.to_f64(), full: full[i].clone(), empty: empty[i].clone(),
+            filled: fg(.Indexed(active[i])), unfilled: fg(.Indexed(inactive[i])) }.render(regions[i],mut b)
+    }
+}
+priv fn example_sparkline(mut b: Buffer, count: u64) {
+    heading(mut b,"Sparkline Widget"," (Press 'q' to quit)")
+    let rows = split(b.area,.Vertical,[.Length(1),.Max(2),.Fill(1),.Fill(1)],1)
+    let bars = Sparkline { maximum: .Some(10), style: fg(.Cyan) }
+    let wave = Sparkline { maximum: .Some(100), rtl: true, style: Style { fg: .Magenta, bg: .Black },
+        absent_style: fg(.Red), absent_symbol: "█" }
+    for i in 0..b.area.w {
+        bars.data.push(SparklineBar { value: .Some(i%10+1) })
+        let v = ((i.to_f64()*0.5+count.to_f64()*0.2).sin()*3.0+3.0)*10.0
+        wave.data.push(SparklineBar { value: .Some(v.round().to_u64()) })
+    }
+    bars.render(rows[1],mut b)
+    wave.render(rows[2],mut b)
+}
