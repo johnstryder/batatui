@@ -2,7 +2,7 @@ namespace bloody_ratatui
 
 priv const HELP: str = "Usage: bloody_ratatui [--plain | --cells] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
 priv fn examples() -> Vec<str> {
-    ["canvas","barchart","barchart-grouped","calendar","list","scrollbar","table","tabs","gauge","line-gauge","sparkline","block","collapsed-borders","paragraph","shadow","logo"]
+    ["chart","canvas","barchart","barchart-grouped","calendar","list","scrollbar","table","tabs","gauge","line-gauge","sparkline","block","collapsed-borders","paragraph","shadow","logo"]
 }
 pub struct App {
     pub name: str
@@ -35,6 +35,7 @@ pub fn App.render(mut app: App, mut b: Buffer) needs { std.sys.Clock } {
         "calendar" => example_calendar(mut b,std.time.utc(std.sys.Clock.wall()).date)
         "barchart" | "barchart-grouped" => example_bars(mut b,app.name == "barchart-grouped")
         "canvas" => example_canvas(mut b)
+        "chart" => example_chart(mut b)
         "block" => example_block(mut b)
         "collapsed-borders" => example_collapsed(mut b,app.n%4)
         "paragraph" => example_paragraph(mut b)
