@@ -1,5 +1,19 @@
 # Contributing to Batatui
 
+## Source layout
+
+[The package manifest](package.blood) points Blood at [src/](src).
+Run commands from the repository root. All sources share the `batatui` namespace.
+
+| Directory | Contents |
+| --- | --- |
+| [src/](src) | Core types, layout, terminal, gallery and widget examples |
+| [src/widgets/](src/widgets) | Widgets, selection state and drawing symbols |
+| [src/apps/](src/apps) | Interactive apps and their sample data |
+| [src/data/](src/data) | Generated pixel tables and world coordinates |
+| [examples/vhs/](examples/vhs) | Recording scripts |
+| [tools/](tools) | Test drivers and data generators |
+
 ## Run the examples
 
 Tested with [Blood](https://github.com/anomalyco/blood) 0.0.19 on Linux.
@@ -115,24 +129,24 @@ in [tools/consumer_test.sh](tools/consumer_test.sh) exercises this API.
 
 ### Library guide
 
-- [Core](core.blood) provides rectangles, cell styles, grapheme-aware writes,
-  clipping and buffer diffs. [Text](text.blood) provides spans, lines, styled
+- [Core](src/core.blood) provides rectangles, cell styles, grapheme-aware writes,
+  clipping and buffer diffs. [Text](src/text.blood) provides spans, lines, styled
   text and paragraphs with measurement, wrapping and scrolling.
-- [Layout](layout.blood) splits rectangles along either axis using length,
+- [Layout](src/layout.blood) splits rectangles along either axis using length,
   percentage, ratio, min, max and fill constraints. It supports margins,
   positive spacing, negative overlap, seven flex modes and spacer rectangles.
-- [Widget](widget.blood) and `StatefulWidget` let applications implement
+- [Widget](src/widget.blood) and `StatefulWidget` let applications implement
   custom renderers. `Frame.render_widget` and `Frame.render_stateful_widget`
   compose them. Keep `Selection` or `ScrollbarState` between frames.
   `Bordered` decorates a widget and gives its content the inner area.
-- [Canvas](canvas.blood) provides a drawing context and a `Shape` trait.
-  Use `CanvasWidget` to compose scenes with other widgets. [Chart](chart.blood)
+- [Canvas](src/widgets/canvas.blood) provides a drawing context and a `Shape` trait.
+  Use `CanvasWidget` to compose scenes with other widgets. [Chart](src/widgets/chart.blood)
   supports scatter, line, bar and area datasets.
-- [Terminal](terminal.blood) and [backends](backend.blood) support fullscreen,
+- [Terminal](src/terminal.blood) and [backends](src/backend.blood) support fullscreen,
   inline and fixed viewports. `Terminal.draw` accepts a custom `Backend`.
   `TestBackend` retains a screen, cursor and scrollback for assertions.
-- For an interactive application, implement [Application](event.blood) and
-  call `run_app`. The [gallery](gallery.blood) shows how to handle keys, resize
+- For an interactive application, implement [Application](src/event.blood) and
+  call `run_app`. The [gallery](src/gallery.blood) shows how to handle keys, resize
   and ticks. `Options` also enables mouse, focus and bracketed paste events.
 
 ## Record demo2
@@ -156,14 +170,14 @@ social preview and the melting animation. These extra outputs stay local in
 
 ## Theme and artwork
 
-[theme.blood](theme.blood) defines the application palette. Widgets used by
+[theme.blood](src/theme.blood) defines the application palette. Widgets used by
 library consumers inherit their caller's colors. Keep named colors, RGB
 swatches and data palettes accurate when changing app styling.
 
-[mascot.blood](mascot.blood) mirrors the left half of a 32×32 pixel bat.
+[mascot.blood](src/widgets/mascot.blood) mirrors the left half of a 32×32 pixel bat.
 Each terminal cell holds two vertical pixels. The two logo sizes live in
-[examples.blood](examples.blood) and the large melting wordmark lives in
-[demo2_data.blood](demo2_data.blood).
+[examples.blood](src/examples.blood) and the large melting wordmark lives in
+[demo2_data.blood](src/apps/demo2_data.blood).
 
 ## Verify the port
 

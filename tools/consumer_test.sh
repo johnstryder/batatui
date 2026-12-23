@@ -6,7 +6,9 @@ d=$(mktemp -d)
 trap 'rm -rf "$d"' EXIT
 cd "$d"
 mkdir app
-mkdir rat; cp "$root"/*.blood rat/
+mkdir rat
+cp "$root/package.blood" rat/
+cp -R "$root/src" rat/
 echo 'Workspace { members: ["app","rat"] }' > workspace.blood
 echo 'Package { name: "app", entry: "app.main", deps: [Dep { name: "batatui", allow_ffi: true }] }' > app/package.blood
 cat > app/main.blood <<'BLOOD'

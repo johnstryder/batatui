@@ -45,7 +45,7 @@ if len(cases) != 754:
 work=WORK/'layout'
 work.mkdir(exist_ok=True)
 for path in ['layout.blood','core.blood','text.blood']:
-    shutil.copy(ROOT/path,work)
+    shutil.copy(ROOT / 'src' / path, work)
 (work/'package.blood').write_text('Package { name: "batatui", entry: "batatui.main" }\n')
 code=['''namespace batatui
 priv fn run(w: u64, move cs: Vec<Constraint>, flex: Flex, spacing: i64, kind: str) -> str {
