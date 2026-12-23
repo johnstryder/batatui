@@ -1,10 +1,10 @@
 namespace batatui
 
 priv fn programs() -> Vec<str> {
-    ["advanced-widget-impl","calendar-explorer","canvas","custom-widget","gauge",
-        "hello-world","hyperlink","input-form","minimal","modifiers",
-        "mouse-drawing","panic","popup","release-header","scrollbar",
-        "todo-list","user-input","weather","widget-ref-container"]
+    ["advanced-widget-impl","calendar-explorer","canvas","chart","custom-widget",
+        "gauge","hello-world","hyperlink","input-form","minimal",
+        "modifiers","mouse-drawing","panic","popup","release-header",
+        "scrollbar","todo-list","user-input","weather","widget-ref-container"]
 }
 
 pub struct Program {
@@ -28,6 +28,7 @@ pub fn Program.interval(p: Program) -> i32 {
     match p.name {
         "canvas" => 16
         "gauge" => 50
+        "chart" => 250
         "advanced-widget-impl" => 20
         _ => 150
     }
@@ -36,6 +37,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
     if event is .Tick {
         if p.name == "canvas" { p.ticks += 1; return .Redraw }
         if p.name == "gauge" && !p.paused { p.ticks += 1; return .Redraw }
+        if p.name == "chart" { p.ticks += 1; return .Redraw }
         if p.name == "advanced-widget-impl" { p.ticks += 1; return .Redraw }
         return .Continue
     }
@@ -79,6 +81,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         "calendar-explorer" => p.calendar_key(key)
         "scrollbar" => p.scroll_key(key)
         "gauge" => { if key == " " || key == "\r" || key == "\n" { p.paused = false; p.ticks += 1 } }
+        "chart" => {}
         "hello-world" => {}
         _ => { return .Quit }
     }
@@ -109,6 +112,7 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         "calendar-explorer" => p.year(mut f.buffer,today)
         "scrollbar" => p.scroll_demo(mut f.buffer)
         "gauge" => p.gauges(mut f.buffer)
+        "chart" => chart_app(mut f.buffer,p.ticks)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
