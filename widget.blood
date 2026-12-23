@@ -13,6 +13,7 @@ pub fn Frame.render_widget<W: Widget>(mut frame: Frame, widget: W, area: Rect) {
 pub fn Frame.render_stateful_widget<S, W: StatefulWidget<S>>(mut frame: Frame, widget: W, area: Rect, mut state: S) {
     widget.draw_stateful(area,mut frame.buffer,mut state)
 }
+@derive(Copy)
 pub struct Clear {}
 impl Widget for Clear {
     fn draw(w: Self, area: Rect, mut b: Buffer) { b.clear(area) }

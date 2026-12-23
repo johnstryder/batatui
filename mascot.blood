@@ -37,6 +37,7 @@ priv fn mascot_rows() -> Vec<str> {
         "  ▒░░░░░░░░░░░░░░░░░░░░░▒ █",
     ]
 }
+@derive(Copy)
 pub struct RatatuiMascot { pub blink: bool = false }
 priv fn mascot_color(ch: u32, blink: bool) -> Color {
     match ch {
@@ -77,6 +78,7 @@ pub fn RatatuiMascot.render(m: RatatuiMascot, area: Rect, mut b: Buffer) {
         }
     }
 }
+@derive(Copy)
 pub struct RatatuiLogo { pub small: bool = false }
 pub fn RatatuiLogo.render(widget: RatatuiLogo, area: Rect, mut b: Buffer) {
     logo(widget.small).draw(area,mut b)

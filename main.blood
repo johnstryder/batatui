@@ -2,10 +2,14 @@ namespace bloody_ratatui
 
 priv const HELP: str = "Usage: bloody_ratatui [--plain | --cells] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
 priv fn examples() -> Vec<str> {
-    ["chart","canvas","barchart","barchart-grouped","calendar","list","scrollbar","table","tabs","gauge","line-gauge","sparkline","block","collapsed-borders","paragraph","shadow","logo"]
+    ["barchart","barchart-grouped","block","calendar","canvas","chart","collapsed-borders",
+        "gauge","line-gauge","list","logo","paragraph","scrollbar","shadow","sparkline","table","tabs"]
 }
 pub struct App {
     pub name: str
+    pub index: u64 = 0
+    pub list_offset: u64 = 0
+    pub from_gallery: bool = false
     pub n: u64 = 0
     pub m: u64 = 0
     pub paused: bool = false
@@ -25,7 +29,7 @@ priv fn body(mut b: Buffer, title: str) -> Rect {
     let r = b.area
     rect(r.x,r.y+2,r.w,sub(r.h,2))
 }
-pub fn App.render(mut app: App, mut b: Buffer) needs { std.sys.Clock } {
+pub fn App.render(mut app: App, mut b: Buffer, today: std.time.Date) {
     if b.area.empty() { return }
     match app.name {
         "gauge" => example_gauge(mut b)
@@ -35,7 +39,7 @@ pub fn App.render(mut app: App, mut b: Buffer) needs { std.sys.Clock } {
         "list" => example_list(mut app,mut b)
         "scrollbar" => example_scrollbar(mut b,app.n,app.m)
         "tabs" => example_tabs(mut b,app.n%3)
-        "calendar" => example_calendar(mut b,std.time.utc(std.sys.Clock.wall()).date)
+        "calendar" => example_calendar(mut b,today)
         "barchart" | "barchart-grouped" => example_bars(mut b,app.name == "barchart-grouped")
         "canvas" => example_canvas(mut b)
         "chart" => example_chart(mut b)
@@ -64,33 +68,6 @@ priv fn update(mut app: App, key: str, w: u64) -> bool {
     }
     true
 }
-priv fn run_tty(mut app: App, fd: std.os.Fd) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std.sys.Clock } fails { std.sys.IoError } {
-    let saved = std.sys.Tty.raw_mode(fd)?
-    defer { std.sys.Tty.restore(fd,saved) ?? () }
-    defer { std.sys.Stdio.write_out("\x1b[0m\x1b[?25h\x1b[?1049l") ?? () }
-    std.sys.Stdio.write_out("\x1b[?1049h\x1b[?25l")?
-    let t = Terminal {}
-    let redraw = true
-    loop {
-        let size = std.sys.Tty.winsize(fd)?
-        let a = rect(0,0,size.cols.to_u64(),size.rows.to_u64())
-        if redraw || a != t.previous.area {
-            let frame = t.frame(a)
-            app.render(mut frame.buffer)
-            std.sys.Stdio.write_out(t.flush(move frame))?
-        }
-        let wait: i32 = match app.name { "sparkline" => 16, "line-gauge" => 50, _ => 150 }
-        let ready = std.os.term_poll(0,std.os.POLLIN,wait)
-        let key = ""
-        if ready > 0 {
-            let bytes = std.bytes.Bytes.new()
-            if std.sys.Stdio.read_in(mut bytes)? == 0 { break }
-            key = bytes.to_str() ?? ""
-        }
-        redraw = ready > 0 || app.name == "sparkline" || app.name == "line-gauge"
-        if !update(mut app,key,a.w) { break }
-    }
-}
 priv fn number(args: Vec<str>, i: u64, fallback: u64) -> u64 {
     if i < args.len() { std.num.parse_u64(args[i]) ?? fallback } else { fallback }
 }
@@ -99,22 +76,27 @@ priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std
     let plain_output = args.len() > 0 && args[0] == "--plain"
     let i: u64 = if cells || plain_output { 1 } else { 0 }
     let names = examples()
+    if args.is_empty() && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
+        let menu = App { name: "gallery", from_gallery: true }
+        run_app(mut menu,Options { tick_ms: 16 })?
+        return
+    }
     if args.len() <= i || !names.contains(args[i]) {
         std.sys.Stdio.write_out("${HELP}${std.text.join(names,"  ")}\n")?
         return
     }
     let app = App { name: args[i].clone(), n: number(args,i+3,0), m: number(args,i+4,0) }
     if app.name == "logo" && args.len() > i+1 && args[i+1] == "small" { app.n = 1 }
-    let fd = std.os.from_raw(0)
-    defer { let _ = std.os.into_raw(move fd) }
     if !cells && !plain_output && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
-        run_tty(mut app,fd)?
+        let wait: i32 = match app.name { "sparkline" => 16, "line-gauge" => 50, _ => 150 }
+        let viewport: Viewport = if app.name == "logo" { .Inline(3) } else { .Fullscreen }
+        run_app(mut app,Options { viewport, tick_ms: wait })?
         return
     }
     let w = min(4096,number(args,i+1,80))
     let h = min(1024,number(args,i+2,24))
     let b = Buffer.new(rect(0,0,w,h))
-    app.render(mut b)
+    app.render(mut b,std.time.utc(std.sys.Clock.wall()).date)
     if cells { std.sys.Stdio.write_out(b.dump())? } else { std.sys.Stdio.write_out(b.plain())? }
 }
 pub fn main() {

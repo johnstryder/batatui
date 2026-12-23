@@ -1,0 +1,71 @@
+namespace bloody_ratatui
+
+priv fn gallery(mut app: App, mut frame: Frame) {
+    let a = frame.buffer.area
+    let names = examples()
+    let panels = split(a,.Vertical,[.Length(1),.Fill(1),.Length(1)],0)
+    let header = rich([span(" Bloody Ratatui ",Style { fg: .Black, bg: .LightRed, add: BOLD }),
+        span("  Widget examples   /   v0.30.2",fg(.Gray))])
+    frame.render_widget(header,panels[0])
+    let main = panels[1]
+    let menu = main
+    if main.w >= 63 {
+        let cols = split(main,.Horizontal,[.Fill(1),.Length(36)],1)
+        menu = cols[0]
+        if main.h >= 16 {
+            frame.render_widget(RatatuiMascot {},cols[1].centered(32,16))
+        } else {
+            frame.render_widget(RatatuiLogo { small: true },cols[1].centered(27,2))
+        }
+    }
+    let border = Block { kind: .Rounded, title: " Examples ", border_style: fg(.DarkGray) }
+    frame.render_widget(border,menu)
+    let list = List {
+        items: [], style: fg(.Gray), symbol: plain(" › "), scroll_padding: 1
+        highlight: Style { fg: .Black, bg: .LightRed, add: BOLD }
+    }
+    for name in names { list.items.push(text(name)) }
+    let selection = Selection { selected: .Some(app.index), offset: app.list_offset }
+    frame.render_stateful_widget(list,border.inner(menu),mut selection)
+    app.list_offset = selection.offset
+    frame.render_widget(span(" ↑/↓ select   Enter open   Esc back   q quit",fg(.Cyan)),panels[2])
+}
+impl Application for App {
+    fn view(mut app: Self, mut frame: Frame, now: std.time.Timestamp) {
+        if app.name == "gallery" { gallery(mut app,mut frame) }
+        else { app.render(mut frame.buffer,std.time.utc(now).date) }
+    }
+    fn on_event(mut app: Self, event: Event, area: Rect) -> Action {
+        if event is .Resize(_) { return .Redraw }
+        if event is .Tick {
+            if app.name != "line-gauge" && app.name != "sparkline" { return .Continue }
+            let _ = update(mut app,"",area.w)
+            return .Redraw
+        }
+        let .Key(key) = event else { return .Continue }
+        if app.name == "gallery" {
+            let names = examples()
+            match key {
+                "q" | "\x1b" => { return .Quit }
+                "j" | "\x1b[B" => app.index = (app.index+1)%names.len()
+                "k" | "\x1b[A" => app.index = (app.index+names.len()-1)%names.len()
+                "g" => app.index = 0
+                "G" => app.index = names.len()-1
+                "\r" | "\n" | "\x1b[C" => {
+                    app.name = names[app.index].clone()
+                    app.offset = 0
+                    app.n = 0
+                    app.m = 0
+                    app.paused = false
+                }
+                _ => {}
+            }
+            return .Redraw
+        }
+        if !update(mut app,key,area.w) {
+            if !app.from_gallery { return .Quit }
+            app.name = "gallery"
+        }
+        .Redraw
+    }
+}
