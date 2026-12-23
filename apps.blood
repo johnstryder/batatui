@@ -39,7 +39,12 @@ pub struct Program {
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
     if name == "gauge" { return Program { name: name.clone(),ticks: n,paused: n == 0 } }
     if name == "demo" { return Program { name: name.clone(),n: n%3,ticks: m } }
-    if name == "demo2" { return Program { name: name.clone(),n: n%5 } }
+    if name == "demo2" {
+        let p = Program { name: name.clone(),n: n%5 }
+        let count = tab_rows(p.n)
+        p.indices[p.n] = if count == 0 { min(m,65535) } else { m%count }
+        return p
+    }
     Program { name: name.clone(), n, m, ticks: n }
 }
 pub fn Program.interval(p: Program) -> i32 {

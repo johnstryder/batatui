@@ -6,9 +6,10 @@ priv fn paper() -> Color { .Rgb(238,238,238) }
 priv fn demo_style() -> Style { Style { fg: silver(),bg: navy() } }
 priv fn demo_heading() -> Style { Style { fg: .White,add: BOLD } }
 
+priv fn tab_rows(tab: u64) -> u64 { [0u64,11,5,29,0][tab] }
 pub fn Program.demo2_key(mut p: Program,key: str) {
     let n = p.n%5
-    let size = [0u64,11,5,29,0][n]
+    let size = tab_rows(n)
     let i = p.indices[n]
     match key {
         "l" | "\x1b[C" | "\t" => p.n = min(n+1,4)

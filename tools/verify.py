@@ -51,6 +51,14 @@ def verify_apps():
         if compare_apps(names, dimensions, state, quiet=True):
             raise ValueError(f"Application mismatch at state {state}")
         total += len(names)*len(dimensions)
+    # Exercise both mascot eye colors, every ingredient, message and route,
+    # and every weather progress step through the completion label.
+    for tab, rows in enumerate([2, 11, 5, 29, 35]):
+        dimensions = sizes + ["81x18"]
+        for row in range(1, rows):
+            if compare_apps(["demo2"], dimensions, tab, quiet=True, column=row):
+                raise ValueError(f"demo2 mismatch on tab {tab} at row {row}")
+            total += len(dimensions)
     print(f"All {total} app frames matched Ratatui v0.30.2")
 
 

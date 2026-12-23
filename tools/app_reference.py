@@ -129,7 +129,14 @@ pub fn palette_samples(){
                 src="mod app;mod ui;"
             if name=='demo2':
                 with (dest/'app.rs').open('a') as f:
-                    f.write("pub fn capture(f:&mut Frame,n:usize){let mut a=App::default();for _ in 0..n {a.next_tab()} a.render(f);}")
+                    f.write("""
+pub fn capture(f:&mut Frame,n:usize) {
+    let mut a=App::default();
+    for _ in 0..n {a.next_tab()}
+    let row:usize=std::env::args().nth(5).unwrap().parse().unwrap();
+    for _ in 0..row {a.next()}
+    a.render(f);
+}""")
             (dest/'mod.rs').write_text(src+f'\npub fn draw(f:&mut ratatui::Frame,n:usize){{{call};}}\n')
             modules.append(f'mod {mod};')
             arms.append(f'"{name}"=>{mod}::draw(f,n),')
