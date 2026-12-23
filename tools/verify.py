@@ -1,9 +1,11 @@
-"""Reproduce the widget, layout, terminal and external package checks."""
+"""Reproduce the widget, app, layout, terminal and external package checks."""
 from pathlib import Path
 import random
 import subprocess
 import sys
 
+from app_reference import APPS, CALLS, build_driver
+from compare_apps import compare as compare_apps
 from compare import frame
 from reference import ORACLE, ROOT, EXAMPLES, build
 
@@ -33,6 +35,25 @@ def sweep():
     return count
 
 
+def verify_apps():
+    assert set(CALLS) == {p.name for p in APPS.iterdir() if (p / "src/main.rs").exists()}
+    build_driver()
+    sizes = ["80x24", "120x40"]
+    cases = [(CALLS, sizes, 0), (["demo2"], ["81x18"], 0),
+             (["release-header"], ["68x16"], 0), (["inline"], ["80x8"], 0),
+             (["popup", "panic", "todo-list", "custom-widget"], sizes, 1),
+             (["table", "chart", "gauge", "canvas"], sizes, 10)]
+    for name, states in [("demo", 3), ("demo2", 5), ("constraints", 6), ("flex", 7)]:
+        for i in range(1, states):
+            cases.append(([name], sizes + (["81x18"] if name == "demo2" else []), i))
+    total = 0
+    for names, dimensions, state in cases:
+        if compare_apps(names, dimensions, state, quiet=True):
+            raise ValueError(f"Application mismatch at state {state}")
+        total += len(names)*len(dimensions)
+    print(f"All {total} app frames matched Ratatui v0.30.2")
+
+
 def verify():
     if len(sys.argv) > 1 or not ORACLE.exists() or not EXAMPLES.exists():
         build(Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path.home() / "ratatui")
@@ -41,6 +62,8 @@ def verify():
     run("blood", "build")
     run("sh", "tools/consumer_test.sh")
     python("terminal_test.py")
+    python("apps_test.py")
+    verify_apps()
     python("layout_cases.py")
     sizes = [
         "1x1", "10x5", "12x12", "16x10", "20x7", "22x12", "25x8", "29x9",

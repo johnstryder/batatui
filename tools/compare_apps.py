@@ -5,7 +5,7 @@ from app_reference import BINARY, CALLS, build_driver
 from compare import frame, show
 from reference import ROOT
 
-def compare(names, sizes, state=0, view=False):
+def compare(names, sizes, state=0, view=False, quiet=False):
     bad = passed = 0
     for name in names:
         for size in sizes:
@@ -30,7 +30,7 @@ def compare(names, sizes, state=0, view=False):
                     print(f'{i%w},{i//w}: {expected[i]!r} != {actual[i]!r}')
             else:
                 passed+=1
-    if not view:
+    if not view and not quiet:
         print(f'{passed} matched, {bad} mismatched')
     return bad
 
