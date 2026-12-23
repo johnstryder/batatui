@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 @derive(Copy, Eq)
 pub enum Viewport { Fullscreen, Fixed(Rect), Inline(u64) }

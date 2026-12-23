@@ -9,7 +9,7 @@ import termios
 import time
 from pathlib import Path
 
-BIN = Path(__file__).resolve().parents[1] / "bloody_ratatui"
+BIN = Path(__file__).resolve().parents[1] / "batatui"
 
 def resize(fd, w, h):
     fcntl.ioctl(fd, termios.TIOCSWINSZ, struct.pack("HHHH", h, w, 0, 0))
@@ -50,7 +50,7 @@ def exercise(name, steps):
         os.close(slave)
 
 if __name__ == "__main__":
-    exercise("", [(None,b"Bloody Ratatui"),(b"jj\r",b"Block Widget"),(b"\x1b",b"Bloody Ratatui")])
+    exercise("", [(None,b"Batatui"),(b"jj\r",b"Block Widget"),(b"\x1b",b"Batatui")])
     exercise("table", [(None,b"Eggplant"),(b"\x1b[B",b"Tomato"),("resize",b"\x1b[28;1H"),(b"Gl",b"Garlic")])
     exercise("tabs", [(None,b"Tab1"),(b"ll",b"Render")])
     exercise("list", [(None,b"Item 1"),(b"j",b"Item 2")])

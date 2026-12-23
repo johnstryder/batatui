@@ -1,6 +1,6 @@
-namespace bloody_ratatui
+namespace batatui
 
-priv const HELP: str = "Usage: bloody_ratatui [--plain | --cells] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
+priv const HELP: str = "Usage: batatui [--plain | --cells] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
 priv fn examples() -> Vec<str> {
     ["barchart","barchart-grouped","block","calendar","canvas","chart","collapsed-borders",
         "gauge","line-gauge","list","logo","paragraph","scrollbar","shadow","sparkline","table","tabs"]

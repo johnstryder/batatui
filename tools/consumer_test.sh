@@ -8,13 +8,13 @@ cd "$d"
 mkdir app
 mkdir rat; cp "$root"/*.blood rat/
 echo 'Workspace { members: ["app","rat"] }' > workspace.blood
-echo 'Package { name: "app", entry: "app.main", deps: [Dep { name: "bloody_ratatui", allow_ffi: true }] }' > app/package.blood
+echo 'Package { name: "app", entry: "app.main", deps: [Dep { name: "batatui", allow_ffi: true }] }' > app/package.blood
 cat > app/main.blood <<'BLOOD'
 namespace app
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let area = bloody_ratatui.rect(0,0,15,3)
-    let f = bloody_ratatui.Terminal {}.frame(area)
-    let w = bloody_ratatui.Bordered { block: bloody_ratatui.Block { title: "Test" }, content: "Hello" }
+    let area = batatui.rect(0,0,15,3)
+    let f = batatui.Terminal {}.frame(area)
+    let w = batatui.Bordered { block: batatui.Block { title: "Test" }, content: "Hello" }
     f.render_widget(w,area)
     std.sys.Stdio.write_out(f.buffer.plain())?
 }

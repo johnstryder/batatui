@@ -1,10 +1,10 @@
-namespace bloody_ratatui
+namespace batatui
 
 priv fn gallery(mut app: App, mut frame: Frame) {
     let a = frame.buffer.area
     let names = examples()
     let panels = split(a,.Vertical,[.Length(1),.Fill(1),.Length(1)],0)
-    let header = rich([span(" Bloody Ratatui ",Style { fg: .Black, bg: .LightRed, add: BOLD }),
+    let header = rich([span(" Batatui ",Style { fg: .Black, bg: .LightRed, add: BOLD }),
         span("  Widget examples   /   v0.30.2",fg(.Gray))])
     frame.render_widget(header,panels[0])
     let main = panels[1]

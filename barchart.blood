@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 pub struct Bar {
     pub value: u64

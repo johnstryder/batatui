@@ -46,8 +46,8 @@ work=WORK/'layout'
 work.mkdir(exist_ok=True)
 for path in ['layout.blood','core.blood','text.blood']:
     shutil.copy(ROOT/path,work)
-(work/'package.blood').write_text('Package { name: "bloody_ratatui", entry: "bloody_ratatui.main" }\n')
-code=['''namespace bloody_ratatui
+(work/'package.blood').write_text('Package { name: "batatui", entry: "batatui.main" }\n')
+code=['''namespace batatui
 priv fn run(w: u64, move cs: Vec<Constraint>, flex: Flex, spacing: i64, kind: str) -> str {
     let l = Layout { direction: .Horizontal, constraints: cs, flex, spacing }
     let (a,b) = l.split_with_spacers(rect(0,0,w,1))

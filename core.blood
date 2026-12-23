@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 pub fn sub(x: u64, y: u64) -> u64 { if x > y { x - y } else { 0 } }
 pub fn min(x: u64, y: u64) -> u64 { if x < y { x } else { y } }

@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 /// Widgets borrow their input. The mutable buffer is the only output.
 pub trait Widget {

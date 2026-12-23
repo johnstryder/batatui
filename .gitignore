@@ -6,7 +6,7 @@
 *.exp
 *.o
 *.obj
-/bloody_ratatui
+/batatui
 
 /.work/
 /__pycache__/

@@ -18,7 +18,7 @@ if __name__ == '__main__':
     p.add_argument('--size',action='append')
     p.add_argument('--state',default='0,0')
     p.add_argument('--view',choices=['reference','blood'])
-    p.add_argument('--bin',default=str(ROOT / 'bloody_ratatui'))
+    p.add_argument('--bin',default=str(ROOT / 'batatui'))
     args=p.parse_args()
     passed=failed=0
     names = args.names or sorted(f.stem for f in EXAMPLES.glob("*.rs"))

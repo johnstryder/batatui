@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 // Ratatui v0.30.2 box-drawing data. Nibbles from low to high denote right, up, left and down.
 priv fn arms(s: str) -> u64 {

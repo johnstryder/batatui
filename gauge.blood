@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 /// Custom glyphs run from empty to full in eighths of a cell.
 pub enum BarSet { NineLevels, ThreeLevels, Custom([str; 9]) }

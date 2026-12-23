@@ -1,6 +1,6 @@
 Package {
-    name: "bloody_ratatui"
+    name: "batatui"
     version: "0.1.0"
-    entry: "bloody_ratatui.main"
+    entry: "batatui.main"
     ffi: Ffi {}
 }

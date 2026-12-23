@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 pub struct Span { pub content: str, pub style: Style = Style {} }
 pub struct Line {
@@ -28,7 +28,7 @@ pub fn text(s: str) -> Text {
 }
 pub fn Line.width(l: Line) -> u64 {
     let w: u64 = 0
-    for s in l.spans { w += bloody_ratatui.width(s.content) }
+    for s in l.spans { w += batatui.width(s.content) }
     w
 }
 pub fn repeat(s: str, n: u64) -> str {

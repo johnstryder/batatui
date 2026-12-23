@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 priv fn example_list(mut app: App, mut b: Buffer) {
     if b.area.h > 2 { heading_at(mut b,"List Widget"," (Press 'q' to quit and arrow keys to navigate)") }

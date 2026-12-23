@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 pub enum Event {
     Key(str), Resize(Rect), Tick, Focus(bool), Paste(str),

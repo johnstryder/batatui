@@ -1,6 +1,8 @@
-# Bloody Ratatui
+# batatui
 
-A native Blood terminal UI library and interactive gallery of all 17
+A Blood library for cooking up terminal user interfaces (rewrite of Ratatui)
+
+The interactive gallery includes all 17
 [widget examples from Ratatui v0.30.2](https://github.com/ratatui/ratatui/tree/ratatui-v0.30.2/ratatui-widgets/examples).
 The library, widgets and examples run entirely in Blood. Rust is used only
 to build an independent reference for differential testing.
@@ -11,7 +13,7 @@ Tested with Blood 0.0.19 on Linux. Use a UTF-8 terminal with a font that
 supports box drawing, Braille, block elements and emoji.
 
 ```sh
-cd ~/bloody-ratatui
+cd ~/batatui
 blood run
 ```
 
@@ -23,7 +25,7 @@ screen. To launch a single example, pass its name after `--`.
 blood run -- table
 blood run -- logo small
 blood build
-./bloody_ratatui chart
+./batatui chart
 ```
 
 | Example | What to try |
@@ -49,9 +51,9 @@ blood build
 ### Headless rendering
 
 ```sh
-./bloody_ratatui --plain block 60 8
-./bloody_ratatui --plain table 80 24 1 2
-./bloody_ratatui --cells sparkline 80 24 15
+./batatui --plain block 60 8
+./batatui --plain table 80 24 1 2
+./batatui --cells sparkline 80 24 15
 ```
 
 The optional numbers are width, height, state and column. The default is
@@ -65,14 +67,14 @@ With no TTY, a named example defaults to plain output.
 ## Use it in your own Blood package
 
 Put this package and your application in the same Blood workspace. For
-example, a workspace with sibling directories `app/` and `bloody-ratatui/`
+example, a workspace with sibling directories `app/` and `batatui/`
 can use the following files. The dependency declares `allow_ffi` for the
 standard library's POSIX terminal polling calls.
 
 `workspace.blood`
 
 ```blood
-Workspace { members: ["app", "bloody-ratatui"] }
+Workspace { members: ["app", "batatui"] }
 ```
 
 `app/package.blood`
@@ -81,7 +83,7 @@ Workspace { members: ["app", "bloody-ratatui"] }
 Package {
     name: "app"
     entry: "app.main"
-    deps: [Dep { name: "bloody_ratatui", allow_ffi: true }]
+    deps: [Dep { name: "batatui", allow_ffi: true }]
 }
 ```
 
@@ -90,10 +92,10 @@ Package {
 ```blood
 namespace app
 pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    let area = bloody_ratatui.rect(0,0,15,3)
-    let f = bloody_ratatui.Terminal {}.frame(area)
-    let w = bloody_ratatui.Bordered {
-        block: bloody_ratatui.Block { title: "Test" }
+    let area = batatui.rect(0,0,15,3)
+    let f = batatui.Terminal {}.frame(area)
+    let w = batatui.Bordered {
+        block: batatui.Block { title: "Test" }
         content: "Hello"
     }
     f.render_widget(w,area)

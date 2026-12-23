@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 priv fn palette(c: Color) -> u64 {
     match c {

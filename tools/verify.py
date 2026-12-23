@@ -23,7 +23,7 @@ def sweep():
             for i in range(w + 1 if name == "line-gauge" else 100):
                 args = name, w, h, i, 99 - i if name == "scrollbar" else 0
                 expected = frame([ORACLE], *args)
-                actual = frame([ROOT / "bloody_ratatui", "--cells"], *args)
+                actual = frame([ROOT / "batatui", "--cells"], *args)
                 if expected != actual:
                     at = next(j for j, cell in enumerate(expected) if cell != actual[j])
                     raise ValueError(f"{args} cell ({at % w}, {at // w}) "

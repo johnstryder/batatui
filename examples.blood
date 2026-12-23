@@ -1,4 +1,4 @@
-namespace bloody_ratatui
+namespace batatui
 
 priv fn example_block(mut b: Buffer) {
     let area = body(mut b,"Block Widget")
