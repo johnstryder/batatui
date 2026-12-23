@@ -72,7 +72,7 @@ pub fn logo(small: bool) -> Text {
 priv fn example_logo(mut b: Buffer, small: bool) {
     let r = b.area
     let _ = b.write(r.row(0),"Powered by",Style {})
-    Paragraph { content: logo(small) }.render(rect(0,1,r.w,sub(r.h,1)),mut b)
+    RatatuiLogo { small }.render(rect(0,1,r.w,sub(r.h,1)),mut b)
 }
 
 priv fn example_gauge(mut b: Buffer) {

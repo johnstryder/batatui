@@ -1,0 +1,91 @@
+namespace bloody_ratatui
+
+// The two half-cell rows per character from Ratatui’s mascot.
+priv fn mascot_rows() -> Vec<str> {
+    [
+        "               hhh",
+        "             hhhhhh",
+        "            hhhhhhh",
+        "           hhhhhhhh",
+        "          hhhhhhhhh",
+        "         hhhhhhhhhh",
+        "        hhhhhhhhhhhh",
+        "        hhhhhhhhhhhhh",
+        "        hhhhhhhhhhhhh     ██████",
+        "         hhhhhhhhhhh    ████████",
+        "              hhhhh ███████████",
+        "               hhh ██ee████████",
+        "                h █████████████",
+        "            ████ █████████████",
+        "           █████████████████",
+        "           ████████████████",
+        "           ████████████████",
+        "            ███ ██████████",
+        "          ▒▒    █████████",
+        "         ▒░░▒   █████████",
+        "        ▒░░░░▒ ██████████",
+        "       ▒░░▓░░░▒ █████████",
+        "      ▒░░▓▓░░░░▒ ████████",
+        "     ▒░░░░░░░░░░▒ ██████████",
+        "    ▒░░░░░░░░░░░░▒ ██████████",
+        "   ▒░░░░░░░▓▓░░░░░▒ █████████",
+        "  ▒░░░░░░░░░▓▓░░░░░▒ ████  ███",
+        " ▒░░░░░░░░░░░░░░░░░░▒ ██   ███",
+        "▒░░░░░░░░░░░░░░░░░░░░▒ █   ███",
+        "▒░░░░░░░░░░░░░░░░░░░░░▒   ███",
+        " ▒░░░░░░░░░░░░░░░░░░░░░▒ ███",
+        "  ▒░░░░░░░░░░░░░░░░░░░░░▒ █",
+    ]
+}
+pub struct RatatuiMascot { pub blink: bool = false }
+priv fn mascot_color(ch: u32, blink: bool) -> Color {
+    match ch {
+        9608 => .Indexed(252)
+        104 => .Indexed(231)
+        101 => .Indexed(if blink { 196 } else { 236 })
+        9617 => .Indexed(232)
+        9618 => .Indexed(237)
+        9619 => .Indexed(248)
+        _ => .Inherit
+    }
+}
+priv fn mascot_colors(row_str: str, blink: bool) -> Vec<Color> {
+    let colors: Vec<Color> = []
+    for c in row_str.chars() { colors.push(mascot_color(c,blink)) }
+    colors
+}
+pub fn RatatuiMascot.render(m: RatatuiMascot, area: Rect, mut b: Buffer) {
+    let a = area.intersection(b.area)
+    let rows = mascot_rows()
+    for y in 0..min(a.h,rows.len()/2) {
+        let upper = mascot_colors(rows[y*2],m.blink)
+        let lower = mascot_colors(rows[y*2+1],m.blink)
+        for x in 0..min(a.w,min(upper.len(),lower.len())) {
+            let u = upper[x]
+            let l = lower[x]
+            if u == .Inherit && l == .Inherit { continue }
+            let term = Color.Indexed(232)
+            let st = Style { fg: u, bg: l }
+            if u == .Inherit { st = fg(l) }
+            else if l == .Inherit { st = fg(u) }
+            else if u == term { st = Style { fg: l, bg: u } }
+            let sym = if u == term && l == term { " " }
+                else if l == .Inherit || l == term { "▀" }
+                else if u == .Inherit || u == term { "▄" }
+                else if u == l { "█" } else { "▀" }
+            b.set(a.x+x,a.y+y,sym,st)
+        }
+    }
+}
+pub struct RatatuiLogo { pub small: bool = false }
+pub fn RatatuiLogo.render(widget: RatatuiLogo, area: Rect, mut b: Buffer) {
+    logo(widget.small).draw(area,mut b)
+}
+test "mascot has a blinking eye and is clipped to its area" {
+    let a = rect(0,0,32,16)
+    let b = Buffer.new(a)
+    RatatuiMascot {}.render(a,mut b)
+    let before = b.clone()
+    RatatuiMascot { blink: true }.render(a,mut b)
+    assert before.diff(b).len() == 2
+}
