@@ -216,9 +216,13 @@ impl<S: Shape> Widget for CanvasWidget<S> {
     }
 }
 pub struct Points { pub points: Vec<Point>, pub color: Color }
+@derive(Copy)
 pub struct Segment { pub from: Point, pub to: Point, pub color: Color, pub fill: Option<f64> = .None }
+@derive(Copy)
 pub struct Rectangle { pub origin: Point, pub w: f64, pub h: f64, pub color: Color }
+@derive(Copy)
 pub struct Circle { pub center: Point, pub radius: f64, pub color: Color }
+@derive(Copy)
 pub struct WorldMap { pub high: bool = false, pub color: Color = .White }
 impl Shape for Points {
     fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) {
@@ -243,6 +247,7 @@ impl Shape for Circle {
 impl Shape for WorldMap {
     fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) { c.world(shape.high,shape.color) }
 }
+@derive(Copy)
 priv struct MapExample {}
 impl Shape for MapExample {
     fn paint_shape(shape: Self, mut c: Canvas, mut b: Buffer) {

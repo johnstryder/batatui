@@ -49,7 +49,8 @@ priv fn BarChart.horizontal_bar(chart: BarChart, mut b: Buffer, bar: Bar, r: Rec
     let full = chart.symbols.symbol(8)
     let empty = chart.symbols.symbol(0)
     for j in r.y..r.bottom() {
-        for i in 0..size { b.set(x+i,j,if i < len { full.clone() } else { empty.clone() },style) }
+        for i in 0..len { b.set(x+i,j,full,style) }
+        for i in len..size { b.set(x+i,j,empty,style) }
     }
     let y = r.y+r.h/2
     let _ = b.write(rect(r.x,y,min(margin,r.w),1),bar.label,chart.label_style)
