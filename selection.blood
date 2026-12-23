@@ -42,10 +42,6 @@ pub fn Selection.previous_column(mut state: Selection) {
     if state.column is .Some(i) { state.column = .Some(sub(i,1)) }
     else { state.column = .Some(std.u64.MAX) }
 }
-priv fn shifted(value: u64, amount: i64) -> u64 {
-    if amount < 0 { return sub(value,(-(amount+1)).to_u64()+1) }
-    value+min(amount.to_u64(),std.u64.MAX-value)
-}
 pub fn Selection.scroll_rows(mut state: Selection, amount: i64) {
     state.selected = .Some(shifted(state.selected ?? 0,amount))
 }

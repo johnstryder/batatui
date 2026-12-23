@@ -24,7 +24,7 @@ pub fn Constraint.apply(c: Constraint, size: u64) -> u64 {
     match c {
         .Length(v) | .Max(v) => min(v,size)
         .Min(v) => max(v,size)
-        .Fill(_) => size
+        .Fill(v) => min(v,size)
         .Percentage(p) => min(size,size*p/100)
         .Ratio(a,b) => min(size,size*a/max(1,b))
     }

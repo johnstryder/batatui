@@ -30,7 +30,33 @@ pub fn Rect.union(a: Rect, b: Rect) -> Rect {
     rect(x,y,max(a.right(),b.right())-x,max(a.bottom(),b.bottom())-y)
 }
 pub fn Rect.inner(r: Rect, dx: u64, dy: u64) -> Rect {
-    rect(r.x+min(r.w,dx),r.y+min(r.h,dy),sub(r.w,2*dx),sub(r.h,2*dy))
+    if dx > r.w/2 || dy > r.h/2 { return Rect {} }
+    rect(r.x+dx,r.y+dy,r.w-2*dx,r.h-2*dy)
+}
+priv fn shifted(value: u64, amount: i64) -> u64 {
+    if amount < 0 { return sub(value,(-(amount+1)).to_u64()+1) }
+    value+min(amount.to_u64(),std.u64.MAX-value)
+}
+pub fn Rect.area(r: Rect) -> u64 { r.w*r.h }
+pub fn Rect.outer(r: Rect, dx: u64, dy: u64) -> Rect {
+    let x = sub(r.x,dx)
+    let y = sub(r.y,dy)
+    rect(x,y,r.right()-x+dx,r.bottom()-y+dy)
+}
+pub fn Rect.offset(r: Rect, dx: i64, dy: i64) -> Rect {
+    rect(min(shifted(r.x,dx),std.u64.MAX-r.w),min(shifted(r.y,dy),std.u64.MAX-r.h),r.w,r.h)
+}
+pub fn Rect.resize(r: Rect, w: u64, h: u64) -> Rect {
+    rect(r.x,r.y,min(w,std.u64.MAX-r.x),min(h,std.u64.MAX-r.y))
+}
+pub fn Rect.intersects(r: Rect, other: Rect) -> bool { !r.intersection(other).empty() }
+pub fn Rect.clamp(r: Rect, bounds: Rect) -> Rect {
+    let w = min(r.w,bounds.w)
+    let h = min(r.h,bounds.h)
+    rect(min(max(bounds.x,r.x),bounds.right()-w),min(max(bounds.y,r.y),bounds.bottom()-h),w,h)
+}
+pub fn Rect.column(r: Rect, i: u64) -> Rect {
+    rect(r.x+min(i,r.w),r.y,min(1,sub(r.w,i)),r.h)
 }
 pub fn Rect.row(r: Rect, i: u64) -> Rect {
     rect(r.x,r.y+min(i,r.h),r.w,min(1,sub(r.h,i)))
@@ -103,8 +129,8 @@ pub struct Buffer {
     pub cells: Vec<Cell>
 }
 pub fn Buffer.new(area: Rect) -> Buffer {
-    let cells: Vec<Cell> = Vec.with_capacity(area.w*area.h)
-    for _ in 0..area.w*area.h { cells.push(Cell {}) }
+    let cells: Vec<Cell> = Vec.with_capacity(area.area())
+    for _ in 0..area.area() { cells.push(Cell {}) }
     Buffer { area, cells }
 }
 pub fn Buffer.index(b: Buffer, x: u64, y: u64) -> u64 {
@@ -172,4 +198,13 @@ test "wide grapheme clusters, combining marks, clipping and diffs" {
     assert old.diff(b).len() == 3
     b.clear(r)
     assert old.diff(b).is_empty()
+}
+test "geometry translates, clips oversized margins and clamps without shrinking unnecessarily" {
+    let a = rect(2,3,6,4)
+    assert a.inner(4,1) == Rect {}
+    assert a.inner(1,1).outer(1,1) == a
+    assert a.offset(-5,1) == rect(0,4,6,4)
+    assert rect(10,10,3,2).clamp(a) == rect(5,5,3,2)
+    assert a.column(3).intersection(a.row(1)) == rect(5,4,1,1)
+    assert Constraint.Fill(2).apply(10) == 2
 }
