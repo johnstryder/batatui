@@ -54,7 +54,7 @@ priv fn selection_width(mode: HighlightSpacing, selected: Option<u64>, symbol: S
 }
 /// Return the largest range of complete rows that fits, scrolling just enough
 /// to expose the selected item and as much of the requested padding as fits.
-priv fn visible(mut state: Selection, heights: Vec<u64>, h: u64, padding: u64) -> (u64,u64) {
+priv fn visible(mut state: Selection, heights: Vec<u64>, h: u64, padding: u64, partial: bool) -> (u64,u64) {
     let n = heights.len()
     if n == 0 { state.select(.None); return (0,0) }
     let start = min(state.offset,n-1)
@@ -74,11 +74,12 @@ priv fn visible(mut state: Selection, heights: Vec<u64>, h: u64, padding: u64) -
     let end = start
     let used: u64 = 0
     while end < n && used+heights[end] <= h { used += heights[end]; end += 1 }
-    while end <= min(n-1,target+pad) {
+    while state.selected.is_some() && end <= min(n-1,target+pad) {
         used += heights[end]
         end += 1
         while used > h && start < end { used -= heights[start]; start += 1 }
     }
+    if partial && used < h && end < n { end += 1 }
     state.offset = start
     (start,end)
 }
@@ -98,7 +99,7 @@ pub fn List.render(list: List, area: Rect, mut b: Buffer, mut state: Selection) 
     b.paint(r,list.style)
     let heights: Vec<u64> = []
     for item in list.items { heights.push(max(1,item.height())) }
-    let (start,end) = visible(mut state,heights,r.h,list.scroll_padding)
+    let (start,end) = visible(mut state,heights,r.h,list.scroll_padding,false)
     let prefix = min(r.w,selection_width(list.spacing,state.selected,list.symbol))
     let off: u64 = 0
     for i in start..end {
@@ -217,12 +218,12 @@ pub fn Table.render(t: Table, area: Rect, mut b: Buffer, mut state: Selection) {
         bottom = max(top,sub(bottom,foot.size()))
         draw_row(foot,rect(a.x,bottom+foot.top,a.w,foot.height).intersection(a),cols,mut b)
     }
-    let (start,end) = visible(mut state,heights,bottom-top,0)
+    let (start,end) = visible(mut state,heights,bottom-top,0,true)
     let y = top
     let selected = Rect {}
     for i in start..end {
         let rr = t.rows[i]
-        let r = rect(a.x,y+rr.top,a.w,rr.height)
+        let r = rect(a.x,y+rr.top,a.w,min(rr.height,sub(bottom,y+rr.top)))
         draw_row(rr,r,cols,mut b)
         if state.selected == .Some(i) {
             selected = r
@@ -268,4 +269,12 @@ test "selection overrides content color then applies its own marker style" {
     let item = Text { lines: [rich([span("A",fg(.Red))])] }
     List { items: [item], highlight: fg(.Yellow), symbol: span(">",fg(.Green)) }.render(a,mut b,mut s)
     assert b.cells[0].style.fg == .Green && b.cells[1].style.fg == .Yellow
+}
+test "a table clips its last partial row to the space before the footer" {
+    let a = rect(0,0,6,3)
+    let f = Terminal {}.frame(a)
+    let multi = row(["A\nB\nC"])
+    multi.height = 3
+    f.render_widget(Table { rows: [multi],footer: .Some(row(["Z"])) },a)
+    assert f.buffer.plain() == "A     \nB     \nZ     \n"
 }
