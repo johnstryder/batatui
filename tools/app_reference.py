@@ -74,6 +74,25 @@ debug = 0
             shutil.copytree(APPS/name/'src',dest,dirs_exist_ok=True)
             for path in dest.rglob('*.rs'):
                 path.write_text(path.read_text().replace("crate::",f"crate::{mod}::"))
+            if name=='volatility-surface':
+                # Set a known midpoint for the random noise, leaving the model and renderer intact.
+                vol=dest/'volatility.rs'
+                vol.write_text(vol.read_text().replace('rng.random::<f64>()', '0.5_f64'))
+                src += '''
+pub fn palette_samples(){
+    let mut p=display::Palette::Plasma;
+    for _ in 0..6 {
+        let levels=(0..20).map(|i|i as f64/20.0*0.7+0.3)
+            .chain((0..=12).map(|i|i as f64/12.0*0.7+0.3))
+            .chain([0.9]);
+        for level in levels {
+            if let ratatui::style::Color::Rgb(r,g,b)=p.get_color(level){
+                println!("0x{r:02x}{g:02x}{b:02x}");
+            }
+        }
+        p=p.next();
+    }
+}'''
             if name=='demo':
                 src="mod app;mod ui;"
             if name=='demo2':
@@ -88,6 +107,7 @@ debug = 0
     (DRIVER/'src/main.rs').write_text('#![allow(unused)]\n'+'\n'.join(modules)+"""
 fn main(){
     let a:Vec<_>=std::env::args().collect();
+    if a[1]=="palette-samples" { volatility_surface::palette_samples(); return; }
     let mut t=ratatui::Terminal::new(ratatui::backend::TestBackend::new(
         a[2].parse().unwrap(),a[3].parse().unwrap())).unwrap();
     let n:usize=a[4].parse().unwrap();

@@ -6,7 +6,8 @@ priv fn programs() -> Vec<str> {
         "demo2","flex","gauge","hello-world","hyperlink",
         "inline","input-form","minimal","modifiers","mouse-drawing",
         "panic","popup","release-header","scrollbar","table",
-        "todo-list","tracing","user-input","weather","widget-ref-container"]
+        "todo-list","tracing","user-input","volatility-surface","weather",
+        "widget-ref-container"]
 }
 
 pub struct Program {
@@ -30,6 +31,7 @@ pub struct Program {
     pub log: Vec<str> = []
     pub indices: Vec<u64> = [0,0,0,0,0]
     pub destroy: bool = false
+    pub camera: Surface3D = Surface3D {}
     pub output: str = ""
 }
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
@@ -47,6 +49,7 @@ pub fn Program.interval(p: Program) -> i32 {
         "inline" | "tracing" => 100
         "demo" => 250
         "demo2" => 20
+        "volatility-surface" => 20
         "advanced-widget-impl" => 20
         _ => 150
     }
@@ -60,6 +63,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         if p.name == "inline" { return p.pool.advance(p.seed) }
         if p.name == "demo" { p.ticks += 1; return .Redraw }
         if p.name == "demo2" { p.ticks += 1; return if p.destroy { .Redraw } else { .Continue } }
+        if p.name == "volatility-surface" && !p.paused { p.ticks += 1; return .Redraw }
         if p.name == "advanced-widget-impl" { p.ticks += 1; return .Redraw }
         return .Continue
     }
@@ -120,6 +124,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         "inline" | "tracing" => {}
         "demo" => p.classic_key(key)
         "demo2" => p.demo2_key(key)
+        "volatility-surface" => p.surface_key(key)
         "hello-world" => {}
         _ => { return .Quit }
     }
@@ -163,6 +168,7 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         }
         "demo" => p.classic(mut f)
         "demo2" => p.demo2(mut f.buffer,today)
+        "volatility-surface" => p.surface(mut f)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
