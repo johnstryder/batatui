@@ -2,4 +2,5 @@ Package {
     name: "bloody_ratatui"
     version: "0.1.0"
     entry: "bloody_ratatui.main"
+    ffi: Ffi {}
 }

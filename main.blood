@@ -1,13 +1,103 @@
 namespace bloody_ratatui
 
-pub fn greet() -> str {
-    "hello from bloody_ratatui\n"
+priv const HELP: str = "Usage: bloody_ratatui [--plain | --cells] EXAMPLE [WIDTH HEIGHT [STATE COLUMN]]\n"
+priv fn examples() -> Vec<str> {
+    ["block","collapsed-borders","paragraph","shadow","logo"]
 }
-
-pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
-    std.sys.Stdio.write_out(greet())?
+pub struct App {
+    pub name: str
+    pub n: u64 = 0
+    pub m: u64 = 0
+    pub paused: bool = false
+    pub offset: u64 = 0
 }
-
-test "greets" {
-    assert greet() == "hello from bloody_ratatui\n"
+priv fn heading(mut b: Buffer, title: str, hint: str) {
+    let l = rich([span(title,mods(BOLD)),plain(hint)])
+    l.alignment = .Some(.Center)
+    let top = b.area.row(0)
+    l.render(top,mut b)
+}
+priv fn body(mut b: Buffer, title: str) -> Rect {
+    heading(mut b,title," (Press 'q' to quit)")
+    let r = b.area
+    rect(r.x,r.y+2,r.w,sub(r.h,2))
+}
+pub fn App.render(mut app: App, mut b: Buffer) needs { std.sys.Clock } {
+    if b.area.empty() { return }
+    match app.name {
+        "block" => example_block(mut b)
+        "collapsed-borders" => example_collapsed(mut b,app.n%4)
+        "paragraph" => example_paragraph(mut b)
+        "shadow" => example_shadow(mut b)
+        "logo" => example_logo(mut b,app.n == 1)
+        _ => {}
+    }
+}
+priv fn update(mut app: App, key: str, w: u64) -> bool {
+    if key == "q" || key == "\x1b" || key == "\x03" || key == "\x04" { return false }
+    match app.name {
+        "collapsed-borders" => {
+            app.n = match key { "\x1b[A" => 0, "\x1b[D" => 1, "\x1b[C" => 2, "\x1b[B" => 3, _ => app.n }
+        }
+        _ => { if !key.is_empty() { return false } }
+    }
+    true
+}
+priv fn run_tty(mut app: App, fd: std.os.Fd) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std.sys.Clock } fails { std.sys.IoError } {
+    let saved = std.sys.Tty.raw_mode(fd)?
+    defer { std.sys.Tty.restore(fd,saved) ?? () }
+    defer { std.sys.Stdio.write_out("\x1b[0m\x1b[?25h\x1b[?1049l") ?? () }
+    std.sys.Stdio.write_out("\x1b[?1049h\x1b[?25l")?
+    let t = Terminal {}
+    let redraw = true
+    loop {
+        let size = std.sys.Tty.winsize(fd)?
+        let a = rect(0,0,size.cols.to_u64(),size.rows.to_u64())
+        if redraw || a != t.previous.area {
+            let frame = t.frame(a)
+            app.render(mut frame.buffer)
+            std.sys.Stdio.write_out(t.flush(move frame))?
+        }
+        let wait: i32 = match app.name { "sparkline" => 16, "line-gauge" => 50, _ => 150 }
+        let ready = std.os.term_poll(0,std.os.POLLIN,wait)
+        let key = ""
+        if ready > 0 {
+            let bytes = std.bytes.Bytes.new()
+            if std.sys.Stdio.read_in(mut bytes)? == 0 { break }
+            key = bytes.to_str() ?? ""
+        }
+        redraw = ready > 0 || app.name == "sparkline" || app.name == "line-gauge"
+        if !update(mut app,key,a.w) { break }
+    }
+}
+priv fn number(args: Vec<str>, i: u64, fallback: u64) -> u64 {
+    if i < args.len() { std.num.parse_u64(args[i]) ?? fallback } else { fallback }
+}
+priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std.sys.Clock } fails { std.sys.IoError } {
+    let cells = args.len() > 0 && args[0] == "--cells"
+    let plain_output = args.len() > 0 && args[0] == "--plain"
+    let i: u64 = if cells || plain_output { 1 } else { 0 }
+    let names = examples()
+    if args.len() <= i || !names.contains(args[i]) {
+        std.sys.Stdio.write_out("${HELP}${std.text.join(names,"  ")}\n")?
+        return
+    }
+    let app = App { name: args[i].clone(), n: number(args,i+3,0), m: number(args,i+4,0) }
+    if app.name == "logo" && args.len() > i+1 && args[i+1] == "small" { app.n = 1 }
+    let fd = std.os.from_raw(0)
+    defer { let _ = std.os.into_raw(move fd) }
+    if !cells && !plain_output && (try std.sys.Tty.winsize(fd)).is_ok() {
+        run_tty(mut app,fd)?
+        return
+    }
+    let w = min(4096,number(args,i+1,80))
+    let h = min(1024,number(args,i+2,24))
+    let b = Buffer.new(rect(0,0,w,h))
+    app.render(mut b)
+    if cells { std.sys.Stdio.write_out(b.dump())? } else { std.sys.Stdio.write_out(b.plain())? }
+}
+pub fn main() {
+    provide { std.sys.Host, std.os.Libc } {
+        run(std.os.args()) catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("terminal I/O failed") }
+    }
 }

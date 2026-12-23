@@ -54,6 +54,7 @@ priv fn draw_run(mut b: Buffer, r: Rect, gs: Vec<Glyph>, start: u64, end: u64, a
     let skip = scroll
     if crop { skip += align_offset(align,sub(w,r.w)) }
     let x = r.x+align_offset(align,sub(r.w,w))
+    if !crop && align == .Center { x = r.x+sub(r.w/2,w/2) }
     for i in start..end {
         let g = gs[i]
         if skip > 0 { skip = sub(skip,g.cols); continue }
@@ -63,6 +64,7 @@ priv fn draw_run(mut b: Buffer, r: Rect, gs: Vec<Glyph>, start: u64, end: u64, a
     }
 }
 pub fn Line.render(l: Line, area: Rect, mut b: Buffer) {
+    b.paint(area.row(0),l.style)
     let gs = glyphs(l)
     draw_run(mut b,area.intersection(b.area),gs,0,gs.len(),l.alignment ?? .Left,0,true)
 }
