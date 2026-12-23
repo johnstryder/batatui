@@ -83,6 +83,7 @@ impl Application for App {
                 "G" => app.index = names.len()-1
                 "\r" | "\n" | "\x1b[C" => {
                     app.name = names[app.index].clone()
+                    if app.name == "async-github" { return .Quit }
                     if app.apps { app.program = Program.new(app.name,0,0) }
                     app.offset = 0
                     app.n = 0

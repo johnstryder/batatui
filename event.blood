@@ -90,7 +90,7 @@ priv fn terminal_modes(o: Options, enabled: bool) -> str {
 }
 /// Drive a terminal application. The original line discipline and cursor are
 /// restored on every structured exit, including a failed draw or read.
-pub fn run_app<A: Application>(mut app: A, opts: Options) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std.sys.Clock } fails { std.sys.IoError } {
+pub fn run_app<A: Application + ?Discard>(mut app: A, opts: Options) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std.sys.Clock } fails { std.sys.IoError } {
     let fd = std.os.from_raw(0)
     defer { let _ = std.os.into_raw(move fd) }
     let saved = std.sys.Tty.raw_mode(fd)?

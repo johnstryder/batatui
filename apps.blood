@@ -1,13 +1,13 @@
 namespace batatui
 
 priv fn programs() -> Vec<str> {
-    ["advanced-widget-impl","calendar-explorer","canvas","chart","color-explorer",
-        "colors-rgb","constraint-explorer","constraints","custom-widget","demo",
-        "demo2","flex","gauge","hello-world","hyperlink",
-        "inline","input-form","minimal","modifiers","mouse-drawing",
-        "panic","popup","release-header","scrollbar","table",
-        "todo-list","tracing","user-input","volatility-surface","weather",
-        "widget-ref-container"]
+    ["advanced-widget-impl","async-github","calendar-explorer","canvas","chart",
+        "color-explorer","colors-rgb","constraint-explorer","constraints","custom-widget",
+        "demo","demo2","flex","gauge","hello-world",
+        "hyperlink","inline","input-form","minimal","modifiers",
+        "mouse-drawing","panic","popup","release-header","scrollbar",
+        "table","todo-list","tracing","user-input","volatility-surface",
+        "weather","widget-ref-container"]
 }
 
 pub struct Program {
@@ -32,6 +32,8 @@ pub struct Program {
     pub indices: Vec<u64> = [0,0,0,0,0]
     pub destroy: bool = false
     pub camera: Surface3D = Surface3D {}
+    pub pulls: Vec<Pull> = []
+    pub status: str = "Idle"
     pub output: str = ""
 }
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
@@ -125,6 +127,10 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         "demo" => p.classic_key(key)
         "demo2" => p.demo2_key(key)
         "volatility-surface" => p.surface_key(key)
+        "async-github" => {
+            if key == "j" || key == "\x1b[B" { p.n = min(p.n+1,sub(p.pulls.len(),1)) }
+            if key == "k" || key == "\x1b[A" { p.n = sub(p.n,1) }
+        }
         "hello-world" => {}
         _ => { return .Quit }
     }
@@ -169,6 +175,7 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         "demo" => p.classic(mut f)
         "demo2" => p.demo2(mut f.buffer,today)
         "volatility-surface" => p.surface(mut f)
+        "async-github" => p.github(mut f.buffer)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
