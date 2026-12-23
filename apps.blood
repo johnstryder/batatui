@@ -2,11 +2,11 @@ namespace batatui
 
 priv fn programs() -> Vec<str> {
     ["advanced-widget-impl","calendar-explorer","canvas","chart","color-explorer",
-        "colors-rgb","constraint-explorer","constraints","custom-widget","flex",
-        "gauge","hello-world","hyperlink","inline","input-form",
-        "minimal","modifiers","mouse-drawing","panic","popup",
-        "release-header","scrollbar","table","todo-list","tracing",
-        "user-input","weather","widget-ref-container"]
+        "colors-rgb","constraint-explorer","constraints","custom-widget","demo",
+        "flex","gauge","hello-world","hyperlink","inline",
+        "input-form","minimal","modifiers","mouse-drawing","panic",
+        "popup","release-header","scrollbar","table","todo-list",
+        "tracing","user-input","weather","widget-ref-container"]
 }
 
 pub struct Program {
@@ -32,6 +32,7 @@ pub struct Program {
 }
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
     if name == "gauge" { return Program { name: name.clone(),ticks: n,paused: n == 0 } }
+    if name == "demo" { return Program { name: name.clone(),n: n%3,ticks: m } }
     Program { name: name.clone(), n, m, ticks: n }
 }
 pub fn Program.interval(p: Program) -> i32 {
@@ -41,6 +42,7 @@ pub fn Program.interval(p: Program) -> i32 {
         "chart" => 250
         "colors-rgb" => 16
         "inline" | "tracing" => 100
+        "demo" => 250
         "advanced-widget-impl" => 20
         _ => 150
     }
@@ -52,6 +54,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         if p.name == "chart" { p.ticks += 1; return .Redraw }
         if p.name == "colors-rgb" { p.ticks += 1; return .Redraw }
         if p.name == "inline" { return p.pool.advance(p.seed) }
+        if p.name == "demo" { p.ticks += 1; return .Redraw }
         if p.name == "advanced-widget-impl" { p.ticks += 1; return .Redraw }
         return .Continue
     }
@@ -110,6 +113,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         "constraint-explorer" => p.explorer_key(key)
         "table" => p.table_key(key)
         "inline" | "tracing" => {}
+        "demo" => p.classic_key(key)
         "hello-world" => {}
         _ => { return .Quit }
     }
@@ -151,6 +155,7 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
             let r = panel(mut f.buffer,a,"Tracing example. Press 'q' to quit.")
             for i in 0..min(10,p.log.len()) { put(mut f.buffer,r.row(i),p.log[p.log.len()-1-i]) }
         }
+        "demo" => p.classic(mut f)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)

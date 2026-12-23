@@ -1,5 +1,6 @@
 """Build a test-only Rust driver for the tagged application renderers."""
 import re
+import shutil
 import subprocess
 from reference import WORK, ORACLE
 
@@ -7,6 +8,11 @@ APPS = WORK / 'original/examples/apps'
 DRIVER = WORK / 'app-reference'
 BINARY = ORACLE.with_name('app-reference')
 CALLS = {
+    'demo': 'let mut a=app::App::new("Crossterm Demo",true);a.tabs.index=n%3;a.sparkline.points=(0..300).map(|i|(i*i*17+i*23+31)%101%100).collect();ui::render(f,&mut a)',
+    'demo2': 'app::capture(f,n)',
+    'mouse-drawing': 'MouseDrawingApp::default().render(f)',
+    'table': 'App::new().render(f)',
+    'volatility-surface': 'App::new().render(f)',
     'minimal': 'f.render_widget("Hello World!",f.area())',
     'hello-world': 'render(f)',
     'popup': 'render(f,n!=0)',
@@ -49,6 +55,12 @@ serde = {version="1",features=["derive"]}
 serde_json = "1"
 rand = "0.10"
 palette = "0.7"
+rand_chacha = "0.10"
+indoc = "2"
+unicode-width = "0.2"
+line_drawing = "1"
+fakeit = "1"
+colorgrad = {version="0.8",features=["preset"]}
 [profile.dev]
 debug = 0
 """)
@@ -57,6 +69,20 @@ debug = 0
         src=(APPS/name/'src/main.rs').read_text()
         src=re.sub(r'^\s*#!\[.*?\]\s*$', '', src, flags=re.M)
         mod=name.replace('-','_')
+        if name in ['demo','demo2','volatility-surface']:
+            dest=DRIVER/'src'/mod
+            shutil.copytree(APPS/name/'src',dest,dirs_exist_ok=True)
+            for path in dest.rglob('*.rs'):
+                path.write_text(path.read_text().replace("crate::",f"crate::{mod}::"))
+            if name=='demo':
+                src="mod app;mod ui;"
+            if name=='demo2':
+                with (dest/'app.rs').open('a') as f:
+                    f.write("pub fn capture(f:&mut Frame,n:usize){let mut a=App::default();for _ in 0..n {a.next_tab()} a.render(f);}")
+            (dest/'mod.rs').write_text(src+f'\npub fn draw(f:&mut ratatui::Frame,n:usize){{{call};}}\n')
+            modules.append(f'mod {mod};')
+            arms.append(f'"{name}"=>{mod}::draw(f,n),')
+            continue
         modules.append(f'mod {mod} {{\n{src}\npub fn draw(f:&mut ratatui::Frame,n:usize){{{call};}}\n}}')
         arms.append(f'"{name}"=>{mod}::draw(f,n),')
     (DRIVER/'src/main.rs').write_text('#![allow(unused)]\n'+'\n'.join(modules)+"""
