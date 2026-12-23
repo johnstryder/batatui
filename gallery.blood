@@ -39,7 +39,17 @@ impl Application for App {
     }
     fn view(mut app: Self, mut frame: Frame, now: std.time.Timestamp) {
         if app.name == "gallery" { gallery(mut app,mut frame) }
-        else if app.apps { app.program.draw(mut frame,std.time.utc(now).date) }
+        else if app.apps {
+            app.program.frames += 1
+            if app.program.first_ns == 0 { app.program.first_ns = now.ns }
+            let elapsed = now.ns-app.program.first_ns
+            if elapsed >= 1000000000 {
+                app.program.fps = app.program.frames*10000000000/elapsed.to_u64()
+                app.program.frames = 0
+                app.program.first_ns = now.ns
+            }
+            app.program.draw(mut frame,std.time.utc(now).date)
+        }
         else { app.render(mut frame.buffer,std.time.utc(now).date) }
     }
     fn on_event(mut app: Self, event: Event, area: Rect) -> Action {

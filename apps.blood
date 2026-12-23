@@ -1,10 +1,11 @@
 namespace batatui
 
 priv fn programs() -> Vec<str> {
-    ["advanced-widget-impl","calendar-explorer","canvas","chart","custom-widget",
-        "gauge","hello-world","hyperlink","input-form","minimal",
-        "modifiers","mouse-drawing","panic","popup","release-header",
-        "scrollbar","todo-list","user-input","weather","widget-ref-container"]
+    ["advanced-widget-impl","calendar-explorer","canvas","chart","color-explorer",
+        "colors-rgb","custom-widget","gauge","hello-world","hyperlink",
+        "input-form","minimal","modifiers","mouse-drawing","panic",
+        "popup","release-header","scrollbar","todo-list","user-input",
+        "weather","widget-ref-container"]
 }
 
 pub struct Program {
@@ -18,6 +19,9 @@ pub struct Program {
     pub done: u64 = 50
     pub drawing: Drawing = Drawing {}
     pub date: Option<std.time.Date> = .None
+    pub fps: u64 = 0
+    pub first_ns: i64 = 0
+    pub frames: u64 = 0
     pub output: str = ""
 }
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
@@ -29,6 +33,7 @@ pub fn Program.interval(p: Program) -> i32 {
         "canvas" => 16
         "gauge" => 50
         "chart" => 250
+        "colors-rgb" => 16
         "advanced-widget-impl" => 20
         _ => 150
     }
@@ -38,6 +43,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         if p.name == "canvas" { p.ticks += 1; return .Redraw }
         if p.name == "gauge" && !p.paused { p.ticks += 1; return .Redraw }
         if p.name == "chart" { p.ticks += 1; return .Redraw }
+        if p.name == "colors-rgb" { p.ticks += 1; return .Redraw }
         if p.name == "advanced-widget-impl" { p.ticks += 1; return .Redraw }
         return .Continue
     }
@@ -113,6 +119,8 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         "scrollbar" => p.scroll_demo(mut f.buffer)
         "gauge" => p.gauges(mut f.buffer)
         "chart" => chart_app(mut f.buffer,p.ticks)
+        "color-explorer" => color_explorer(mut f.buffer)
+        "colors-rgb" => colors_rgb(mut f.buffer,p.ticks,p.fps)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
