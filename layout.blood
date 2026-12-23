@@ -1,0 +1,164 @@
+namespace bloody_ratatui
+
+@derive(Copy, Eq)
+pub enum Direction { Horizontal, Vertical }
+@derive(Copy, Eq)
+pub enum Alignment { Left, Center, Right }
+@derive(Copy, Eq)
+pub enum Constraint {
+    Length(u64), Percentage(u64), Ratio(u64,u64), Min(u64), Max(u64), Fill(u64)
+}
+@derive(Copy, Eq)
+pub enum Flex { Start, End, Center, SpaceBetween, SpaceAround, SpaceEvenly, Legacy }
+
+pub struct Layout {
+    pub constraints: Vec<Constraint>
+    pub direction: Direction = .Vertical
+    pub flex: Flex = .Start
+    pub spacing: i64 = 0
+    pub horizontal_margin: u64 = 0
+    pub vertical_margin: u64 = 0
+}
+
+pub fn Constraint.apply(c: Constraint, size: u64) -> u64 {
+    match c {
+        .Length(v) | .Max(v) => min(v,size)
+        .Min(v) => max(v,size)
+        .Fill(_) => size
+        .Percentage(p) => min(size,size*p/100)
+        .Ratio(a,b) => min(size,size*a/max(1,b))
+    }
+}
+priv fn weight(c: Constraint, flex: Flex) -> f64 {
+    match c {
+        .Fill(v) => if v == 0 { 0.000001 } else { v.to_f64() }
+        .Min(_) if flex != .Legacy => 1.0
+        _ => 0.0
+    }
+}
+priv fn priority(c: Constraint) -> u64 {
+    match c {
+        .Min(_) => 5
+        .Max(_) => 4
+        .Length(_) => 3
+        .Percentage(_) => 2
+        .Ratio(_,_) => 1
+        .Fill(_) => 0
+    }
+}
+priv fn rounded(x: f64) -> u64 {
+    if x <= 0.0 { return 0 }
+    ((x*100.0+0.5).to_u64()+50)/100
+}
+
+/// Allocate strongest requests first. Keep fractional boundaries until the
+/// final pass so adjacent items always share the same rounded edge.
+pub fn Layout.split(l: Layout, area: Rect) -> Vec<Rect> {
+    let a = area.inner(l.horizontal_margin,l.vertical_margin)
+    let n = l.constraints.len()
+    let result: Vec<Rect> = []
+    if n == 0 { return result }
+    let horizontal = l.direction == .Horizontal
+    let size = (if horizontal { a.w } else { a.h }).to_f64()
+    let gap = l.spacing.to_f64()
+    let gaps = (n-1).to_f64()
+    if gaps > 0.0 && gap*gaps > size { gap = size/gaps }
+    if gap < -size { gap = -size }
+    let left = size-gap*gaps
+    let lengths: Vec<f64> = []
+    for _ in 0..n { lengths.push(0.0) }
+    for p in 0..5 {
+        let total = 0.0
+        let count: u64 = 0
+        for i in 0..n {
+            let c = l.constraints[i]
+            if priority(c) != 5-p { continue }
+            let v = match c {
+                .Percentage(x) => size*x.to_f64()/100.0
+                .Ratio(x,y) => size*x.to_f64()/max(y,1).to_f64()
+                .Length(x) | .Min(x) | .Max(x) => x.to_f64()
+                .Fill(_) => 0.0
+            }
+            lengths[i] = v
+            total += v
+            count += 1
+        }
+        if total > left {
+            // Compress the largest requests to a common ceiling.
+            let room = left
+            while count > 0 {
+                let cap = room/count.to_f64()
+                let next: u64 = 0
+                room = left
+                for i in 0..n {
+                    if priority(l.constraints[i]) != 5-p { continue }
+                    if lengths[i] >= cap {
+                        lengths[i] = cap
+                        next += 1
+                    } else { room -= lengths[i] }
+                }
+                if next == count { break }
+                count = next
+            }
+            left = 0.0
+        } else { left -= total }
+    }
+    let pool = left
+    let units = 0.0
+    let weights: Vec<f64> = []
+    for i in 0..n {
+        let w = weight(l.constraints[i],l.flex)
+        weights.push(w)
+        if w > 0.0 { units += w; pool += lengths[i] }
+    }
+    // A Min above its weighted share freezes at the requested size.
+    while units > 0.0 {
+        let scale = pool/units
+        let frozen = false
+        for i in 0..n {
+            if weights[i] > 0.0 && lengths[i] > scale*weights[i] {
+                pool -= lengths[i]
+                units -= weights[i]
+                weights[i] = 0.0
+                frozen = true
+            }
+        }
+        if !frozen {
+            for i in 0..n {
+                if weights[i] > 0.0 { lengths[i] = scale*weights[i] }
+            }
+            left = 0.0
+            break
+        }
+    }
+    let pos = 0.0
+    match l.flex {
+        .End => pos = left
+        .Center => pos = left/2.0
+        .SpaceBetween if n > 1 => gap += left/gaps
+        .SpaceEvenly => { pos = left/(n+1).to_f64(); gap += pos }
+        .SpaceAround => { pos = left/(2*n).to_f64(); gap += 2.0*pos }
+        .Legacy => lengths[n-1] += left
+        _ => {}
+    }
+    for i in 0..n {
+        let start = rounded(pos)
+        pos += lengths[i]
+        let len = sub(rounded(pos),start)
+        let r = if horizontal { rect(a.x+start,a.y,len,a.h) } else { rect(a.x,a.y+start,a.w,len) }
+        result.push(r.intersection(a))
+        pos += gap
+    }
+    result
+}
+pub fn split(a: Rect, dir: Direction, move constraints: Vec<Constraint>, spacing: i64) -> Vec<Rect> {
+    Layout { direction: dir, constraints, spacing }.split(a)
+}
+test "fill distributes rounding and overlap at shared boundaries" {
+    let r = rect(2,1,80,10)
+    let v = split(r,.Horizontal,[.Fill(1),.Fill(1)],-1)
+    assert v[0] == rect(2,1,41,10)
+    assert v[1] == rect(42,1,40,10)
+    let t = split(r,.Vertical,[.Length(1),.Max(2),.Fill(1)],1)
+    assert t[2] == rect(2,6,80,5)
+}
