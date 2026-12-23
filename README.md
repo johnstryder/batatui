@@ -1,0 +1,195 @@
+# Bloody Ratatui
+
+A native Blood terminal UI library and interactive gallery of all 17
+[widget examples from Ratatui v0.30.2](https://github.com/ratatui/ratatui/tree/ratatui-v0.30.2/ratatui-widgets/examples).
+The library, widgets and examples run entirely in Blood. Rust is used only
+to build an independent reference for differential testing.
+
+## Run the gallery
+
+Tested with Blood 0.0.19 on Linux. Use a UTF-8 terminal with a font that
+supports box drawing, Braille, block elements and emoji.
+
+```sh
+cd ~/bloody-ratatui
+blood run
+```
+
+Use ↑ and ↓ or `k` and `j` to select an example. Press Enter or → to open it.
+Press Escape or `q` to go back, then again to quit. Ctrl-C exits from any
+screen. To launch a single example, pass its name after `--`.
+
+```sh
+blood run -- table
+blood run -- logo small
+blood build
+./bloody_ratatui chart
+```
+
+| Example | What to try |
+| --- | --- |
+| `barchart` | Compare vertical and horizontal bars. |
+| `barchart-grouped` | Inspect group labels and value formatting. |
+| `block` | Compare border and title styles. |
+| `calendar` | View the current UTC month alongside a styled month. |
+| `canvas` | Inspect the layered Braille world map and geometry. |
+| `chart` | Resize to see how axes, datasets and legends adapt. |
+| `collapsed-borders` | Use the arrow keys to select a pane. |
+| `gauge` | Compare solid and line gauges. |
+| `line-gauge` | Press Space to pause or resume and `r` to reset. |
+| `list` | Select a row with ↑/↓ or `k`/`j`. |
+| `logo` | Run with `tiny` or `small` for a three-line inline viewport. |
+| `paragraph` | Resize to try wrapping, alignment and styled spans. |
+| `scrollbar` | Scroll in both directions with arrows or `hjkl`. |
+| `shadow` | Compare overlay, block, symbol and dimmed shadows. |
+| `sparkline` | Watch the moving sine wave. |
+| `table` | Move with arrows or `hjkl`. Use `g` and `G` for the first and last rows. |
+| `tabs` | Select tabs with ←/→ or `h`/`l`. |
+
+### Headless rendering
+
+```sh
+./bloody_ratatui --plain block 60 8
+./bloody_ratatui --plain table 80 24 1 2
+./bloody_ratatui --cells sparkline 80 24 15
+```
+
+The optional numbers are width, height, state and column. The default is
+`80 24 0 0`. State selects a zero-based row, tab, pane, scroll position,
+progress column or animation frame. For the logo, state 1 selects the small
+size. The last number controls the table column or horizontal scroll position.
+`--cells` emits one tab-separated record per cell in row-major order with
+the symbol, foreground, background, modifier bits and underline color.
+With no TTY, a named example defaults to plain output.
+
+## Use it in your own Blood package
+
+Put this package and your application in the same Blood workspace. For
+example, a workspace with sibling directories `app/` and `bloody-ratatui/`
+can use the following files. The dependency declares `allow_ffi` for the
+standard library's POSIX terminal polling calls.
+
+`workspace.blood`
+
+```blood
+Workspace { members: ["app", "bloody-ratatui"] }
+```
+
+`app/package.blood`
+
+```blood
+Package {
+    name: "app"
+    entry: "app.main"
+    deps: [Dep { name: "bloody_ratatui", allow_ffi: true }]
+}
+```
+
+`app/main.blood`
+
+```blood
+namespace app
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let area = bloody_ratatui.rect(0,0,15,3)
+    let f = bloody_ratatui.Terminal {}.frame(area)
+    let w = bloody_ratatui.Bordered {
+        block: bloody_ratatui.Block { title: "Test" }
+        content: "Hello"
+    }
+    f.render_widget(w,area)
+    std.sys.Stdio.write_out(f.buffer.plain())?
+}
+```
+
+Run `blood run app.main` from the workspace root. The external package test
+in [tools/consumer_test.sh](tools/consumer_test.sh) exercises this API.
+
+```text
+┌Test─────────┐
+│Hello        │
+└─────────────┘
+```
+
+### Library guide
+
+- [Core](core.blood) provides rectangles, cell styles, grapheme-aware writes,
+  clipping and buffer diffs. [Text](text.blood) provides spans, lines, styled
+  text and paragraphs with measurement, wrapping and scrolling.
+- [Layout](layout.blood) splits rectangles along either axis using length,
+  percentage, ratio, min, max and fill constraints. It supports margins,
+  positive spacing, negative overlap, seven flex modes and spacer rectangles.
+- [Widget](widget.blood) and `StatefulWidget` let applications implement
+  custom renderers. `Frame.render_widget` and `Frame.render_stateful_widget`
+  compose them. Keep `Selection` or `ScrollbarState` between frames.
+  `Bordered` decorates a widget and gives its content the inner area.
+- [Canvas](canvas.blood) provides a drawing context and a `Shape` trait.
+  Use `CanvasWidget` to compose scenes with other widgets. [Chart](chart.blood)
+  supports scatter, line, bar and area datasets.
+- [Terminal](terminal.blood) and [backends](backend.blood) support fullscreen,
+  inline and fixed viewports. `Terminal.draw` accepts a custom `Backend`.
+  `TestBackend` retains a screen, cursor and scrollback for assertions.
+- For an interactive application, implement [Application](event.blood) and
+  call `run_app`. The [gallery](gallery.blood) shows how to handle keys, resize
+  and ticks. `Options` also enables mouse, focus and bracketed paste events.
+
+## Verify the port
+
+The first three commands only need Blood. The terminal and consumer tests also use Python 3 and a POSIX shell.
+
+```sh
+blood check
+blood test
+blood build
+python3 tools/terminal_test.py
+sh tools/consumer_test.sh
+```
+
+The last two commands exercise the compiled program through a Linux
+pseudo-terminal and build a separate local Blood package. For the complete
+comparison, install Python 3.12+, Git and a Rust toolchain compatible with
+the tag. Supply a local Ratatui repository containing `ratatui-v0.30.2`.
+
+```sh
+# Skip cloning if ~/ratatui already contains the tag.
+git clone --branch ratatui-v0.30.2 --depth 1 https://github.com/ratatui/ratatui ~/ratatui
+python3 tools/verify.py ~/ratatui
+```
+
+[reference.py](tools/reference.py) checks the tag against commit
+`e665c36cb14752a61cd777fbd06dbef8474f2add`, extracts that revision under
+`.work/`, and calls each original Rust renderer through Ratatui's test
+backend. Cargo may need network access on the first run. Subsequent
+`python3 tools/verify.py` runs reuse the local reference. No checkout or
+changes are made in the supplied repository.
+
+The full suite compares **2,229 frames** across fixed and seeded viewport
+sizes, selection states, both logo sizes, progress positions, scroll offsets
+and animation frames. It also checks **754 layout cases** extracted from
+the tagged Rust tests, runs the native Blood tests, drives nine terminal
+scenarios and verifies the external package. To investigate a single case,
+use the same size and state for both renderers.
+
+```sh
+python3 tools/compare.py table --size 80x24 --state 1,2
+python3 tools/compare.py table --size 80x24 --state 1,2 --view reference
+python3 tools/compare.py table --size 80x24 --state 1,2 --view blood
+```
+
+## Scope and known differences
+
+The compatibility target is the output and behavior of the tagged widget
+examples. The public API follows Blood's language conventions. The port
+uses its own constraint allocator and a POSIX ANSI terminal backend.
+It does not include Rust macros, the Rust constraint solver, platform-specific
+Rust backend adapters or unrelated ecosystem crates. Other combinations of
+constraints, unusual Unicode sequences and terminal emulators may behave
+differently outside the tested cases.
+
+At extremely small sizes such as 4×4, the original collapsed-borders example
+can draw different overlapping title letters on successive runs because it
+iterates a Rust hash map. The Blood example uses a stable order and draws
+the selected pane last. The calendar reads the current UTC date.
+
+The port includes Ratatui's MIT-licensed example content, symbols, mascot
+and map data. See [LICENSE](LICENSE) for attribution. [tools/data.py](tools/data.py)
+regenerates the world coordinates and subcell lookup tables from the extracted tag.
