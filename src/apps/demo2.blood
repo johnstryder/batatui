@@ -52,7 +52,10 @@ pub fn Program.demo2(p: Program,mut b: Buffer,today: std.time.Date) {
         1 => recipe_page(mut b,center,i)
         2 => email_page(mut b,center,i)
         3 => route_page(mut b,center,i)
-        _ => forecast_page(mut b,center.inner(2,1),i,today)
+        _ => {
+            b.label(center.row(0),"Bran Castle, Transylvania",.Center,demo_heading())
+            forecast_page(mut b,center.inner(2,1),i,std.time.date(2026,10,31) ?? today)
+        }
     }
     let footer = Line { alignment: .Some(.Center),style: blood_style() }
     for pair in [("H/←","Left"),("L/→","Right"),("K/↑","Up"),("J/↓","Down"),("D/Del","Destroy"),("Q/Esc","Quit")] {
@@ -82,7 +85,7 @@ priv fn slim_scroll(mut b: Buffer,r: Rect,count: u64,i: u64,viewport: u64,left: 
         track: plain(""),thumb: plain(if left { "▌" } else { "▐" }) }.render(r,mut b,ScrollbarState { length: count,position: i,viewport })
 }
 priv fn recipe_page(mut b: Buffer,r: Rect,i: u64) {
-    b.label(r.row(0),"Ratatouille Recipe",.Center,demo_heading())
+    b.label(r.row(0),"The Count's Blood Pudding",.Center,demo_heading())
     slim_scroll(mut b,rect(r.x,r.y+2,r.w,sub(r.h,3)),11,i,6,false)
     let cols = split(r.inner(2,1),.Horizontal,[.Length(44),.Min(0)],0)
     let instructions = Text {}
@@ -133,7 +136,7 @@ priv fn route_page(mut b: Buffer,r: Rect,i: u64) {
     let rows = split(cols[0],.Vertical,[.Min(0),.Length(3)],0)
     let hops = route_hops()
     let a = rows[0]
-    b.label(a.row(0),"Traceroute bad.horse",.Center,demo_heading())
+    b.label(a.row(0),"Traceroute castle.dracula",.Center,demo_heading())
     let header = row(["Host","Address"])
     header.style = mods(BOLD|UNDERLINED)
     let state = Selection { selected: .Some(i) }
@@ -142,17 +145,22 @@ priv fn route_page(mut b: Buffer,r: Rect,i: u64) {
     table.render(rect(a.x+1,a.y+2,sub(a.w,2),sub(a.h,3)),mut b,mut state)
     slim_scroll(mut b,rect(a.x,a.y+3,a.w+1,sub(a.h,4)),hops.len(),i,0,true)
     let ping = ping_samples()
-    b.label(rows[1].row(0),"Ping",.Center,Style {})
+    b.label(rows[1].row(0),"Pulse",.Center,Style {})
     let spark = Sparkline { style: fg(cream()) }
     for j in 0..ping.len() { spark.data.push(SparklineBar { value: .Some(ping[(i+j)%ping.len()]) }) }
     spark.render(rect(a.x,rows[1].y+1,a.w,sub(rows[1].h,1)),mut b)
     let right = cols[1]
-    let map = Canvas.new(rect(right.x+1,right.y+1,sub(right.w,1),sub(right.h,1)),Bounds { left: 112.0,right: 155.0,bottom: -46.0,top: -11.0 },.HalfBlock)
+    let map = Canvas.new(rect(right.x+1,right.y+1,sub(right.w,1),sub(right.h,1)),Bounds { left: -10.0,right: 33.0,bottom: 36.0,top: 59.0 },.HalfBlock)
     map.world(true,muted())
+    for j in 0..i {
+        let (_,_,prev) = hops[j].clone()
+        let (_,_,next) = hops[j+1].clone()
+        map.segment(prev,next,scarlet(),.None)
+    }
     if i+1 < hops.len() {
         let (_,_,start) = hops[i].clone()
         let (_,_,end) = hops[i+1].clone()
-        map.segment(start,end,scarlet(),.None)
+        map.segment(start,end,cream(),.None)
         map.dot(start,peach())
         map.dot(end,coral())
     }
@@ -165,25 +173,31 @@ priv fn forecast_page(mut b: Buffer,r: Rect,i: u64,date: std.time.Date) {
     store.add(date,Style { fg: coral(),add: BOLD })
     let cal = cols[0]
     Monthly { date,events: store,month_header: .Some(mods(BOLD)),weekdays: .Some(mods(ITALIC)) }.render(rect(cal.x,cal.y+2,cal.w,sub(cal.h,2)),mut b)
-    let rows = split(cols[1],.Vertical,[.Length(29),.Min(0)],0)
-    let temps: Vec<u64> = [76,69,65,67,65,69,73]
+    let columns = split(cols[1],.Horizontal,[.Length(29),.Min(0)],0)
+    let rows = split(columns[0],.Vertical,[.Length(14),.Min(0)],0)
+    let sky = columns[1].centered(20,10)
+    let art = night_sky()
+    for n in 0..art.len() {
+        b.label(sky.row(n),art[n],.Center,if n < 6 { fg(peach()) } else if n == 6 { demo_heading() } else { fg(cream()) })
+    }
+    let temps: Vec<u64> = [8,6,9,13,11,7,5]
     let days = ["Sat","Sun","Mon","Tue","Wed","Thu","Fri"]
     let bars = BarGroup {}
     for n in 0..7 {
         let v = temps[n]
-        let c = if v > 70 { scarlet() } else { peach() }
-        bars.bars.push(Bar { value: v,label: days[n].clone(),display: .Some("$v°"),style: fg(c),
-            value_style: Style { fg: if v > 70 { cream() } else { ink() },bg: c,add: BOLD } })
+        let c = if v > 8 { scarlet() } else { peach() }
+        bars.bars.push(Bar { value: v,label: days[n].clone(),display: .Some(if v < 10 { " $v°" } else { "$v°" }),style: fg(c),
+            value_style: Style { fg: if v > 8 { cream() } else { ink() },bg: c,add: BOLD } })
     }
     BarChart { groups: [move bars],bar_width: 3 }.render(rows[0],mut b)
     let bg = garnet()
-    let seasons = BarGroup { label: "GPU",bars: [Bar { value: 51,display: .Some("Winter 37-51") },Bar { value: 65,display: .Some("Spring 40-65") },
-        Bar { value: 77,display: .Some("Summer 54-77") },Bar { value: 71,display: .Some("Fall 41-71"),value_style: mods(BOLD) }] }
+    let seasons = BarGroup { label: "Cloud cover",bars: [Bar { value: 85,display: .Some("Winter 85%") },Bar { value: 56,display: .Some("Spring 56%") },
+        Bar { value: 42,display: .Some("Summer 42%") },Bar { value: 73,display: .Some("Fall 73%"),value_style: mods(BOLD) }] }
     let h = rows[1]
     BarChart { groups: [seasons],direction: .Horizontal,bar_style: fg(bg),value_style: Style { fg: cream(),bg } }.render(rect(h.x,h.y+2,h.w,sub(h.h,2)),mut b)
     let percent = min(100,i*3)
     let tone = hue(15.0+percent.to_f32()*0.15)
-    let label = if percent == 100 { "Download Complete!" } else { "Downloading: $percent%" }
+    let label = if percent == 100 { "100% chance of bats!" } else { "Chance of bats  $percent%" }
     LineGauge { ratio: percent.to_f64()/100.0,label: .Some(line(label)),full: "━",empty: "━",style: fg(peach()),
         filled: fg(hue_value(tone,1.0)),unfilled: fg(hue_value(tone,0.5)) }.render(layout[2],mut b)
 }

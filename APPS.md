@@ -21,7 +21,7 @@ with a widget. For example, `./batatui table` opens the grocery list and
 | App | What to try |
 | --- | --- |
 | [demo](src/apps/demo.blood) | ←/→ changes tabs. ↑/↓ selects a task. `t` toggles the chart. |
-| [demo2](src/apps/demo2.blood) | ←/→ or Tab moves through About, Recipe, Email, Traceroute and Weather. ↑/↓ changes the current selection, the mascot's eye or the download progress. `d` starts the melting effect. Use at least 81×18. |
+| [demo2](src/apps/demo2.blood) | Use ←/→ or Tab to visit the Count’s blood pudding recipe, inbox, route to Bran Castle and Halloween forecast. ↑/↓ selects a row, makes the bat blink or changes the chance of bats. `d` starts the melting effect. Use at least 81×18. |
 | [async-github](src/apps/app_github.blood) | Scroll recent Ratatui pull requests with `j`/`k` while the terminal stays responsive. |
 | [calendar-explorer](src/apps/app_widgets.blood) | Arrows move by day or week, `n`/`p` changes month and `s` cycles six styles. |
 | [chart](src/apps/app_chart.blood) | Watch the moving signals and payload charts. |
@@ -78,7 +78,7 @@ with a widget. For example, `./batatui table` opens the grocery list and
 
 The arguments after the name are width, height, state, column and an optional
 sequence of keys. In `demo2` the first example opens the fourth message on the
-third tab. Headless frames use the requested size even for fixed viewports.
+third tab. The route and Transylvanian weather are fictional. The calendar in this demo always shows October 31, 2026. Headless frames use the requested size even for fixed viewports.
 
 The GitHub client runs `curl` only when opened interactively. It makes one
 unauthenticated request for public pull requests and stops the child process

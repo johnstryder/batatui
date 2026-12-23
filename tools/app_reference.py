@@ -2,7 +2,7 @@
 import re
 import shutil
 import subprocess
-from reference import WORK, ORACLE
+from reference import ROOT, WORK, ORACLE
 
 APPS = WORK / 'original/examples/apps'
 DRIVER = WORK / 'app-reference'
@@ -41,6 +41,69 @@ CALLS = {
     'constraint-explorer': 'let mut a=App::default();a.insert_test_defaults();f.render_widget(&a,f.area())',
     'colors-rgb': 'f.render_widget(&mut App::default(),f.area())',
 }
+
+def castle_fixtures(tabs):
+    """Feed the same Halloween samples to the tagged Rust widgets."""
+    data = (ROOT / 'src/apps/demo2_data.blood').read_text()
+
+    def rows(name):
+        return data.split(f'priv fn {name}()', 1)[1].split('    [\n', 1)[1].split('    ]', 1)[0]
+
+    def records(name, kind, fields):
+        for line in rows(name).strip().splitlines():
+            values = re.findall(r'"(?:\\.|[^"\\])*"', line)
+            props = ', '.join(f'{key}: {value}' for key, value in zip(fields, values, strict=True))
+            yield f'{kind} {{ {props} }},'
+
+    def fixture(src, name, values):
+        start = src.index('= &[', src.index('const ' + name + ':')) + 4
+        return src[:start] + '\n' + values + src[src.index('];', start):]
+
+    recipe = tabs / 'recipe.rs'
+    src = fixture(recipe.read_text(), 'RECIPE', rows('recipe_steps'))
+    src = fixture(src, 'INGREDIENTS', '\n'.join(records('ingredients', 'Ingredient', ['quantity', 'name'])))
+    recipe.write_text(src.replace('Ratatouille Recipe', "The Count's Blood Pudding"))
+    email = tabs / 'email.rs'
+    messages = records('mailbox', 'Email', ['from', 'subject', 'body'])
+    email.write_text(fixture(email.read_text(), 'EMAILS', '\n'.join(messages)))
+
+    route = tabs / 'traceroute.rs'
+    hops = rows('route_hops').replace('("', 'Hop::new("').replace('point(', '(')
+    src = fixture(route.read_text(), 'HOPS', hops)
+    route.write_text(src.replace('bad.horse', 'castle.dracula').replace('"Ping"', '"Pulse"')
+        .replace('[112.0, 155.0]', '[-10.0, 33.0]').replace('[-46.0, -11.0]', '[36.0, 59.0]')
+        .replace('context.draw(&map);', '''context.draw(&map);
+            for (prev, next) in HOPS.iter().tuple_windows().take(selected_row) {
+                context.draw(&canvas::Line::new(prev.location.0, prev.location.1,
+                    next.location.0, next.location.1, ratatui::style::Color::Red));
+            }'''))
+
+    weather = tabs / 'weather.rs'
+    src = weather.read_text().replace('use time::OffsetDateTime;', 'use ratatui::{text::Line, style::Stylize};')
+    src = src.replace('let date = OffsetDateTime::now_utc().date();', '''
+        let date = time::Date::from_calendar_date(2026, time::Month::October, 31).unwrap();
+        let mut events = CalendarEventStore::default();
+        events.add(date, Style::new().bold());''').replace('CalendarEventStore::today(Style::new().red().bold())', 'events')
+    src = src.replace('let tab_layout =', '''
+        let title = Rect::new(area.x, area.y - 1, area.width, 1);
+        Line::from("Bran Castle, Transylvania".bold()).centered().render(title, buf);
+        let tab_layout =''')
+    src = src.replace('let charts_layout = Layout::vertical([Constraint::Length(29),', '''
+        let [charts, sky] = charts.layout(&Layout::horizontal([Constraint::Length(29), Constraint::Min(0)]));
+        let sky = sky.centered(Constraint::Length(20), Constraint::Length(10));
+        let art = [''' + rows('night_sky') + '''];
+        for (i, row) in sky.rows().enumerate() {
+            let line = if i == 6 { Line::from(art[i].bold()) } else { Line::from(art[i]) };
+            line.centered().render(row, buf);
+        }
+        let charts_layout = Layout::vertical([Constraint::Length(14),''')
+    for day, temp in zip('Sat Sun Mon Tue Wed Thu Fri'.split(), [8, 6, 9, 13, 11, 7, 5]):
+        src = re.sub(rf'\("{day}", \d+\)', f'("{day}", {temp})', src)
+    for season, cover in zip(['Winter', 'Spring', 'Summer', 'Fall'], [85, 56, 42, 73]):
+        src = re.sub(rf'"{season} [\d-]+"\)\s*.value\(\d+\)', f'"{season} {cover}%").value({cover})', src)
+    weather.write_text(src.replace('"GPU"', '"Cloud cover"').replace('{value}°', '{value:2}°')
+        .replace('Downloading: ', 'Chance of bats  ').replace('Download Complete!', '100% chance of bats!'))
+
 
 def build_driver():
     (DRIVER/'src').mkdir(exist_ok=True,parents=True)
@@ -130,6 +193,7 @@ pub fn palette_samples(){
             if name=='demo':
                 src="mod app;mod ui;"
             if name=='demo2':
+                castle_fixtures(dest / "tabs")
                 # Compare the same title, tabs and emphasis with the original layouts.
                 path = dest / 'app.rs'
                 path.write_text(path.read_text()

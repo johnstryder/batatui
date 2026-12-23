@@ -19,7 +19,7 @@ def key(name, size, state, column):
 
 
 def cases():
-    # The calendar and weather tab contain the current date.
+    # The calendar explorer uses today's date. Demo2 always shows Halloween.
     for name in sorted(CALLS.keys() - {"calendar-explorer"}):
         yield name, "80x24", 0, 0
     for size in ["81x18", "80x24", "120x40"]:
@@ -27,8 +27,10 @@ def cases():
             yield "demo2", size, 0, eye
     for size in ["68x16", "120x40"]:
         yield "release-header", size, 0, 0
-    for tab in range(1, 4):
+    for tab in range(1, 5):
         yield "demo2", "81x18", tab, 0
+    for tab, row in [(1, 10), (2, 4), (3, 28), (4, 34)]:
+        yield "demo2", "81x18", tab, row
 
 
 if __name__ == "__main__":

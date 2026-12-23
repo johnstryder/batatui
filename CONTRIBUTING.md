@@ -217,11 +217,12 @@ wordmark substituted in the logo example. It also checks 754 layout cases,
 45 terminal scenarios, the Blood tests and an external consumer package.
 
 For the 352 app frames, [the driver](tools/app_reference.py) supplies matching
-labels and sample inputs. [The comparison](tools/compare_apps.py) checks
+labels and sample inputs. For demo2 it also draws the same route history and
+Halloween forecast layout with the tagged Rust widgets. [The comparison](tools/compare_apps.py) checks
 symbols, modifiers and underlines against Rust. The custom About and release
 screens use Batatui snapshots. Full cell fingerprints cover the artwork and
-colors of 41 representative frames. The dated calendar views are excluded
-from the fingerprints.
+colors of 46 representative frames. The calendar explorer uses today’s date
+and is excluded from the fingerprints.
 
 After an intentional visual change, inspect the affected frames and run
 `python3 tools/theme_snapshots.py` to refresh [the fingerprints](tools/theme_snapshots.json).
