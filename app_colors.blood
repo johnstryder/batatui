@@ -103,8 +103,9 @@ priv fn colors_rgb(mut b: Buffer,t: u64,fps: u64) {
 priv struct Hue { u: f32, v: f32, lv: f32, cv: f32, scale: f32 }
 priv fn hue(degrees: f32) -> Hue {
     let angle = degrees*0.017453292519943295
-    let u = angle.cos()
-    let v = angle.sin()
+    // Round the trigonometric results once before the f32 gamut calculation.
+    let u = angle.to_f64().cos().to_f32()
+    let v = angle.to_f64().sin().to_f32()
     let sat = saturation(u,v)
     let (r,g,blue) = linear_rgb(1.0,sat*u,sat*v)
     let peak = std.num.max(r,std.num.max(g,blue))
