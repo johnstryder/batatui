@@ -79,9 +79,55 @@ size. The last number controls the table column or horizontal scroll position.
 the symbol, foreground, background, modifier bits and underline color.
 With no TTY, a named example defaults to plain output.
 
-## Library guide
+## Use it in your own Blood package
 
-See [Use it in your own Blood package](README.md#use-it-in-your-own-blood-package) for a working example.
+Put this package and your application in the same Blood workspace. For
+example, a workspace with sibling directories `app/` and `batatui/`
+can use the following files. The dependency declares `allow_ffi` for the
+standard library's POSIX terminal polling calls.
+
+`workspace.blood`
+
+```blood
+Workspace { members: ["app", "batatui"] }
+```
+
+`app/package.blood`
+
+```blood
+Package {
+    name: "app"
+    entry: "app.main"
+    deps: [Dep { name: "batatui", allow_ffi: true }]
+}
+```
+
+`app/main.blood`
+
+```blood
+namespace app
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let area = batatui.rect(0,0,15,3)
+    let f = batatui.Terminal {}.frame(area)
+    let w = batatui.Bordered {
+        block: batatui.Block { title: "Test" }
+        content: "Hello"
+    }
+    f.render_widget(w,area)
+    std.sys.Stdio.write_out(f.buffer.plain())?
+}
+```
+
+Run `blood run app.main` from the workspace root. The external package test
+in [tools/consumer_test.sh](tools/consumer_test.sh) exercises this API.
+
+```text
+┌Test─────────┐
+│Hello        │
+└─────────────┘
+```
+
+### Library guide
 
 - [Core](src/core.blood) provides rectangles, cell styles, grapheme-aware writes,
   clipping and buffer diffs. [Text](src/text.blood) provides spans, lines, styled
