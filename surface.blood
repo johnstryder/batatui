@@ -55,7 +55,7 @@ priv fn surface_values(t: f64,seed: u64) -> Vec<f64> {
             data.push(v)
         }
     }
-    for i in 0..data.len() { data[i] = (data[i]-low)/(high-low) }
+    for value in mut data { value = (value-low)/(high-low) }
     data
 }
 pub struct VolatilitySurface { pub levels: Vec<f64> }

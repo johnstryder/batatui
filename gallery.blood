@@ -33,9 +33,7 @@ priv fn gallery(mut app: App, mut frame: Frame) {
 }
 impl Application for App {
     fn take_history(mut app: Self) -> Vec<str> {
-        let result = app.program.pool.history.clone()
-        app.program.pool.history = []
-        result
+        std.mem.take(mut app.program.pool.history)
     }
     fn wants_mouse(app: Self) -> bool { app.apps && (app.name == "mouse-drawing" || app.name == "custom-widget" || app.name == "canvas") }
     fn tick_interval(app: Self, fallback: i32) -> i32 {
