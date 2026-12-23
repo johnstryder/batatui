@@ -80,13 +80,13 @@ pub fn Editor.draw_form(e: Editor, mut f: Frame) {
     let values = [e.first.clone(),e.last.clone(),"${e.age}"]
     for i in 0..3 {
         let a = f.buffer.area.row(i)
-        rich([span(labels[i],mods(BOLD)),plain(values[i])]).render(a,mut f.buffer)
+        rich([span(labels[i],Style { fg: coral(),add: BOLD }),plain(values[i])]).render(a,mut f.buffer)
         if e.focus == i { f.cursor = .Some((a.x+labels[i].len()+width(values[i]),a.y)) }
     }
 }
 pub fn Editor.draw_messages(e: Editor, mut f: Frame) {
     let rows = split(f.buffer.area,.Vertical,[.Length(1),.Length(3),.Min(1)],0)
-    let bold = mods(BOLD)
+    let bold = Style { fg: coral(),add: BOLD }
     let hint = if e.editing {
         rich([plain("Press "),span("Esc",bold),plain(" to stop editing, "),span("Enter",bold),plain(" to record the message")])
     } else {
@@ -97,7 +97,7 @@ pub fn Editor.draw_messages(e: Editor, mut f: Frame) {
     let field = panel(mut f.buffer,rows[1],"Input")
     let col = width(e.value[0..e.caret].clone())
     let scroll = sub(col+1,field.w)
-    let style = if e.editing { fg(.Yellow) } else { Style {} }
+    let style = if e.editing { fg(peach()) } else { Style {} }
     Paragraph { content: text(e.value),style,scroll_x: scroll }.render(field,mut f.buffer)
     if e.editing { f.cursor = .Some((field.x+sub(col,scroll),field.y)) }
     let body_area = panel(mut f.buffer,rows[2],"Messages")
@@ -108,8 +108,8 @@ pub fn Editor.draw_messages(e: Editor, mut f: Frame) {
 
 priv fn todos() -> Vec<(str,str)> {
     [
-        ("Rewrite everything with Rust!","I can't hold my inner voice. He tells me to rewrite the complete universe with Rust"),
-        ("Rewrite all of your tui apps with Ratatui","Yes, you heard that right. Go and replace your tui with Ratatui."),
+        ("Rewrite everything with Blood!","I can't hold my inner voice. He tells me to rewrite the complete universe with Blood"),
+        ("Rewrite all of your tui apps with Batatui","Yes, you heard that right. Go and replace your tui with Batatui."),
         ("Pet your cat","Minnak loves to be pet by you! Don't forget to pet and give some treats!"),
         ("Walk with your dog","Max is bored, go walk with him!"),
         ("Pay the bills","Pay the train subscription!!!"),
@@ -130,24 +130,24 @@ pub fn Program.todo_key(mut p: Program,key: str) {
 pub fn Program.todo(mut p: Program,mut b: Buffer) {
     let rows = split(b.area,.Vertical,[.Length(2),.Fill(1),.Length(1)],0)
     let inner = split(rows[1],.Vertical,[.Fill(1),.Fill(1)],0)
-    centered(mut b,rows[0],"Ratatui Todo List Example",mods(BOLD))
+    centered(mut b,rows[0],"Batatui Todo List Example",mods(BOLD))
     centered(mut b,rows[2],"Use ↓↑ to move, ← to unselect, → to change status, g/G to go top/bottom.",Style {})
-    let normal = Color.Rgb(2,6,23)
-    let light = Color.Rgb(226,232,240)
+    let normal = ink()
+    let light = cream()
     let block = Block { title: "TODO List", title_alignment: .Center, borders: TOP, kind: .Empty,
-        style: Style { bg: normal }, border_style: Style { fg: .Rgb(241,245,249), bg: .Rgb(30,64,175) } }
+        style: Style { bg: normal }, border_style: Style { fg: cream(), bg: garnet() } }
     block.render(inner[0],mut b)
-    let l = List { items: [], symbol: plain(">"), spacing: .Always, highlight: Style { bg: .Rgb(30,41,59),add: BOLD } }
+    let l = List { items: [], symbol: plain(">"), spacing: .Always, highlight: Style { bg: rgb(0x58162b),add: BOLD } }
     let data = todos()
     let info = "Nothing selected..."
     for i in 0..data.len() {
         let (title,details) = data[i].clone()
         let done = p.done & (1u64 << i) != 0
-        let col = if done { Color.Rgb(34,197,94) } else { light }
+        let col = if done { peach() } else { light }
         let check = if done { "✓" } else { "☐" }
         let item = text(" $check $title")
         item.lines[0].style = fg(col)
-        item.style = Style { bg: if i%2 == 0 { normal } else { .Rgb(15,23,42) } }
+        item.style = Style { bg: if i%2 == 0 { normal } else { wine() } }
         l.items.push(move item)
         if p.n == i+1 { info = if done { "✓ DONE: $details" } else { "☐ TODO: $details" } }
     }

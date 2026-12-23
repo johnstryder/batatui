@@ -12,9 +12,9 @@ pub fn Program.classic_key(mut p: Program,key: str) {
 }
 pub fn Program.classic(mut p: Program,mut f: Frame) {
     let v = split(f.buffer.area,.Vertical,[.Length(3),.Min(0)],0)
-    let top = panel(mut f.buffer,v[0],"Crossterm Demo")
-    let tabs = Tabs { titles: [],selected: .Some(p.n%3),highlight: fg(.Yellow) }
-    for i in 0..3 { tabs.titles.push(rich([span("Tab$i",fg(.Green))])) }
+    let top = panel(mut f.buffer,v[0],"Batatui Demo")
+    let tabs = Tabs { titles: [],selected: .Some(p.n%3),highlight: fg(peach()) }
+    for i in 0..3 { tabs.titles.push(rich([span("Tab$i",fg(coral()))])) }
     f.render_widget(tabs,top)
     match p.n%3 {
         1 => servers(mut f,v[1])
@@ -34,16 +34,16 @@ priv fn demo_graphs(mut b: Buffer,r: Rect,t: u64,seed: u64) {
     let v = t%1000
     let ratio = v.to_f64()/1000.0
     put(mut b,rows[0],"Gauge:")
-    Gauge { ratio,unicode: true,label: .Some(plain("${tenths(v)}0%")),gauge_style: Style { fg: .Magenta,bg: .Black,add: ITALIC|BOLD } }.render(rows[0].row(1),mut b)
+    Gauge { ratio,unicode: true,label: .Some(plain("${tenths(v)}0%")),gauge_style: Style { fg: coral(),bg: .Black,add: ITALIC|BOLD } }.render(rows[0].row(1),mut b)
     put(mut b,rows[1],"Sparkline:")
-    let spark = Sparkline { style: fg(.Green) }
+    let spark = Sparkline { style: fg(coral()) }
     for i in 0..300 {
         let n = (seed+t+i)%10007
         spark.data.push(SparklineBar { value: .Some((n*n*17+n*23+31)%101%100) })
     }
     spark.render(rect(area.x,rows[1].y+1,area.w,sub(rows[1].h,1)),mut b)
     put(mut b,rows[2],"LineGauge:")
-    LineGauge { ratio,full: "━",empty: "━",filled: fg(.Magenta) }.render(rows[2].row(1),mut b)
+    LineGauge { ratio,full: "━",empty: "━",filled: fg(coral()) }.render(rows[2].row(1),mut b)
 }
 pub fn Program.dashboard(mut p: Program,mut f: Frame,r: Rect) {
     let t = p.ticks
@@ -62,7 +62,7 @@ pub fn Program.dashboard(mut p: Program,mut f: Frame,r: Rect) {
             3 | 11 => ("CRITICAL",Color.Red)
             4 | 17 | 18 => ("ERROR",Color.Magenta)
             7 | 21 | 24 => ("WARNING",Color.Yellow)
-            _ => ("INFO",Color.Blue)
+            _ => ("INFO",muted())
         }
         let label = "$level${repeat(" ",9-level.len())}"
         logs.items.push(Text { lines: [rich([span(label,fg(color)),plain("Event$n")])] })
@@ -76,10 +76,10 @@ pub fn Program.dashboard(mut p: Program,mut f: Frame,r: Rect) {
         bars.bars.push(Bar { label: "B${idx+1}",value: counts[idx] })
     }
     let bar_area = panel(mut f.buffer,rows[1],"Bar chart")
-    f.render_widget(BarChart { groups: [move bars],bar_width: 3,bar_gap: 2,bar_style: fg(.Green),label_style: fg(.Yellow),
-        value_style: Style { fg: .Black,bg: .Green,add: ITALIC } },bar_area)
+    f.render_widget(BarChart { groups: [move bars],bar_width: 3,bar_gap: 2,bar_style: fg(coral()),label_style: fg(peach()),
+        value_style: Style { fg: .Black,bg: coral(),add: ITALIC } },bar_area)
     if p.paused { return }
-    let graph = Block { title: "Chart",title_style: Style { fg: .Cyan,add: BOLD } }
+    let graph = Block { title: "Chart",title_style: Style { fg: peach(),add: BOLD } }
     f.render_widget(graph,cols[1])
     let data = signal(t,0.2,3.0,18.0,5)
     let short: Vec<Point> = []
@@ -87,16 +87,16 @@ pub fn Program.dashboard(mut p: Program,mut f: Frame,r: Rect) {
     f.render_widget(Chart {
         x: chart_axis("X Axis",t.to_f64(),t.to_f64()+20.0,"$t","${t+10}","${t+20}")
         y: chart_axis("Y Axis",-20.0,20.0,"-20","0","20")
-        datasets: [Dataset { name: .Some(line("data2")),style: fg(.Cyan),data: move short },
-            Dataset { name: .Some(line("data3")),style: fg(.Yellow),marker: .Braille,data: signal(t,0.1,2.0,10.0,10) }]
+        datasets: [Dataset { name: .Some(line("data2")),style: fg(coral()),data: move short },
+            Dataset { name: .Some(line("data3")),style: fg(peach()),marker: .Braille,data: signal(t,0.1,2.0,10.0,10) }]
     },graph.inner(cols[1]))
 }
 priv fn demo_footer(mut b: Buffer,r: Rect) {
-    let block = Block { title: "Footer",title_style: Style { fg: .Magenta,add: BOLD } }
+    let block = Block { title: "Footer",title_style: Style { fg: coral(),add: BOLD } }
     block.render(r,mut b)
     let content = Text { lines: [
         line("This is a paragraph with several lines. You can change style your text the way you want"),line(""),
-        rich([plain("For example: "),span("under",fg(.Red)),plain(" "),span("the",fg(.Green)),plain(" "),span("rainbow",fg(.Blue)),plain(".")]),
+        rich([plain("For example: "),span("under",fg(.Red)),plain(" "),span("the",fg(coral())),plain(" "),span("rainbow",fg(peach())),plain(".")]),
         rich([plain("Oh and if you didn't "),span("notice",mods(ITALIC)),plain(" you can "),span("automatically",mods(BOLD)),
             plain(" "),span("wrap",mods(REVERSED)),plain(" your "),span("text",mods(UNDERLINED)),plain(".")]),
         line("One more thing is that it should display unicode characters: 10€")
@@ -106,11 +106,11 @@ priv fn demo_footer(mut b: Buffer,r: Rect) {
 priv fn servers(mut f: Frame,r: Rect) {
     let cols = split(r,.Horizontal,[.Percentage(30),.Percentage(70)],0)
     let head = row(["Server","Location","Status"])
-    head.style = fg(.Yellow)
+    head.style = fg(peach())
     head.bottom = 1
     let data: Vec<Row> = [row(["NorthAmerica-1","New York City","Up"]),row(["Europe-1","Paris","Failure"]),
         row(["SouthAmerica-1","São Paulo","Up"]),row(["Asia-1","Singapore","Up"])]
-    for i in 0..4 { data[i].style = if i == 1 { Style { fg: .Red,add: RAPID_BLINK|CROSSED_OUT } } else { fg(.Green) } }
+    for i in 0..4 { data[i].style = if i == 1 { Style { fg: .Red,add: RAPID_BLINK|CROSSED_OUT } } else { fg(coral()) } }
     let a = panel(mut f.buffer,cols[0],"Servers")
     f.render_widget(Table { rows: data,header: .Some(move head),widths: [.Length(15),.Length(15),.Length(10)] },a)
     let map = Canvas.new(panel(mut f.buffer,cols[1],"World"),Bounds { left: -180.0,right: 180.0,bottom: -90.0,top: 90.0 },.Braille)

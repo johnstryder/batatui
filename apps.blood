@@ -144,7 +144,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
     .Redraw
 }
 priv fn panel(mut b: Buffer, r: Rect, title: str) -> Rect {
-    let block = Block { title: title.clone() }
+    let block = Block { title: title.clone(),border_style: fg(muted()),title_style: fg(coral()) }
     block.render(r,mut b)
     block.inner(r)
 }
@@ -157,8 +157,9 @@ priv fn centered(mut b: Buffer, r: Rect, s: str, style: Style) {
 pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
     let a = f.buffer.area
     if a.empty() { return }
+    f.buffer.paint(a,blood_style())
     match p.name {
-        "hello-world" => f.render_widget("Hello World! (press 'q' to quit)",a)
+        "hello-world" => f.render_widget(span("Hello World! (press 'q' to quit)",fg(coral())),a)
         "user-input" => p.editor.draw_messages(mut f)
         "input-form" => p.editor.draw_form(mut f)
         "todo-list" => p.todo(mut f.buffer)
@@ -183,7 +184,7 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         "demo2" => p.demo2(mut f.buffer,today)
         "volatility-surface" => p.surface(mut f)
         "async-github" => p.github(mut f.buffer)
-        "minimal" => f.render_widget("Hello World!",a)
+        "minimal" => f.render_widget(span("Hello World!",fg(coral())),a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
             f.render_widget(Bordered { block: Block {}, content: "Hello" },rows[0])
@@ -196,7 +197,7 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
         "release-header" => release_header(mut f.buffer)
         "weather" => weather(mut f.buffer,p.m+p.seed)
         "hyperlink" => {
-            let link = rich([plain("Example "),span("hyperlink",fg(.Blue))])
+            let link = rich([plain("Example "),span("hyperlink",fg(coral()))])
             f.render_widget(link,a)
             for i in 0..min(17,a.w) { f.buffer.cells[i].link = "https://example.com" }
         }
@@ -207,12 +208,12 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
 priv fn advanced_widgets(mut b: Buffer, ticks: u64) {
     let a = b.area
     let r = split(a,.Vertical,[.Length(1),.Length(1),.Length(2),.Length(1)],0)
-    put(mut b,r[0],"Hello, Ratatui!!")
+    put(mut b,r[0],"Hello, Batatui!!")
     let t = (ticks+2)/5
     put(mut b,r[1],"Elapsed: ${t/10}.${t%10}s")
     let cols = split(r[2],.Horizontal,[.Length(4),.Length(4)],0)
     Fill { symbol: "█", style: fg(.Red) }.render(cols[0],mut b)
-    Fill { symbol: "█", style: fg(.Blue) }.render(cols[1],mut b)
+    Fill { symbol: "█", style: fg(coral()) }.render(cols[1],mut b)
     let x = sub(a.right(),4)
     Fill { symbol: "█", style: fg(.Green) }.render(rect(x,r[2].y,4,r[2].h),mut b)
     put(mut b,r[3],"Green square is at ($x, ${r[2].y})")
@@ -220,11 +221,12 @@ priv fn advanced_widgets(mut b: Buffer, ticks: u64) {
 priv fn popup(mut b: Buffer, show: bool) {
     let a = b.area
     b.label(a.row(0),"Press 'p' to toggle popup, 'q' to quit",.Center,Style {})
-    Block { title: "Content", style: Style { bg: .Blue } }.render(rect(0,1,a.w,sub(a.h,1)),mut b)
+    Block { title: "Content", style: Style { bg: garnet() } }.render(rect(0,1,a.w,sub(a.h,1)),mut b)
     if show {
         let r = Layout { direction: .Horizontal, constraints: [.Percentage(60)], flex: .Center }.split(a)[0]
         let box = Layout { constraints: [.Percentage(20)], flex: .Center }.split(r)[0]
         b.clear(box)
+        b.paint(box,blood_style())
         let inside = panel(mut b,box,"Popup")
         put(mut b,inside,"Lorem ipsum")
     }
@@ -270,36 +272,23 @@ priv fn weather(mut b: Buffer, seed: u64) {
 }
 priv fn release_header(mut b: Buffer) {
     let a = b.area
-    b.paint(a,Style { fg: .Rgb(246,214,187), bg: .Rgb(20,20,50) })
-    let columns = split(a.centered(54,11),.Horizontal,[.Length(29),.Length(2),.Length(23)],0)
-    let logo_rows = Layout { constraints: [.Length(6),.Length(2),.Length(1)], flex: .End }.split(columns[0].inner(1,0))
-    let reds: Vec<u8> = [41,43,50,68,104,156]
-    let greens: Vec<u8> = [24,30,41,65,105,168]
-    let blues: Vec<u8> = [55,57,62,78,113,166]
-    let ambient: Vec<u8> = [17,18,20,25,40,60]
-    for i in 0..logo_rows[0].h {
-        let row_area = logo_rows[0].row(i)
-        let red = reds[i]
-        let green = greens[i]
-        let blue = blues[i]
-        let dim = ambient[i]
-        let sat = dim*(6-i).to_u8()
-        let sky = std.num.max(blue,sat)
-        let palette: Vec<Color> = [.Rgb(red,dim,sat),.Rgb(red,green/2,sat),.Rgb(red,green,sat),.Rgb(dim,green,sat),
-            .Rgb(dim,dim,sky),.Rgb(blue,dim,sky),.Rgb(red,dim,sky)]
-        let letters = split(row_area,.Horizontal,[.Length(5),.Length(4),.Length(4),.Length(4),.Length(4),.Length(5),.Length(1)],0)
-        for j in 0..7 { b.paint(letters[j],fg(palette[j])) }
-        BatatuiLogo { small: true }.render(row_area,mut b)
-    }
-    BatatuiLogo { small: true }.render(logo_rows[1],mut b)
-    let _ = b.write(logo_rows[2],"v0.30.1 \"Bryndza\"",mods(DIM))
-    let rows = split(columns[2],.Vertical,[.Length(6),.Length(6)],-1)
+    dusk(mut b,a)
+    let box = a.inner(2,1)
+    b.clear(box)
+    b.paint(box,blood_style())
+    let cols = split(box,.Horizontal,[.Fill(1),.Length(24)],1)
+    let left = cols[0].centered(29,7)
+    b.paint(left,fg(coral()))
+    BatatuiLogo { small: true }.render(left,mut b)
+    centered(mut b,left.row(4),"v0.1.0",fg(peach()))
+    centered(mut b,left.row(6),"Built with Blood",fg(muted()))
+    let rows = split(cols[1].inner(1,1),.Vertical,[.Fill(1),.Fill(1)],0)
     for i in 0..2 {
-        let block = Block { title: if i == 0 { "Main Courses" } else { "Pairings" },kind: .Rounded,
-            border_style: fg(.Rgb(255,255,160)),merge: .Fuzzy, padding: Padding { left: 1,right: 1 } }
+        let block = Block { title: if i == 0 { " Library " } else { " Examples " },kind: .Rounded,
+            border_style: fg(coral()),title_style: fg(peach()),padding: Padding { left: 1,right: 1 } }
         block.render(rows[i],mut b)
-        let s = if i == 0 { "> ratatui\n> ratatui-core\n> ratatui-widgets\n> ratatui-macros" }
-            else { "> ratatui-crossterm\n> ratatui-termion\n> ratatui-termina\n> ratatui-termwiz" }
+        let s = if i == 0 { "Layout\nText and style\nWidgets\nBackends" }
+            else { "demo\ndemo2\ncanvas\nvolatility-surface" }
         Paragraph { content: text(s) }.render(block.inner(rows[i]),mut b)
     }
 }

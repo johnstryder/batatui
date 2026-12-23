@@ -26,8 +26,8 @@ priv fn flex_name(k: u64) -> str {
     names[k%7].clone()
 }
 priv fn constraint_color(k: u64,editor: bool,lighter: bool) -> Color {
-    let shades: Vec<u64> = [0x1e3a8a,0x1e40af,0x334155,0x1e293b,0x0f172a,0x020617]
-    let bright: Vec<u64> = [0x0284c7,0x0369a1,0x78716c,0x57534e,0x44403c,0x292524]
+    let shades: Vec<u64> = [0x76112a,0xb51838,0x69313f,0x531d32,0x391728,0x240e18]
+    let bright: Vec<u64> = [0xe52c4e,0xc41c3f,0xa54a60,0x84334e,0x64253c,0x461729]
     if lighter { return rgb(bright[k]) }
     if editor && k < 2 { return rgb(shades[1-k]) }
     rgb(shades[k])
@@ -44,7 +44,7 @@ priv fn constraint_block(mut b: Buffer,r: Rect,c: Constraint,editor: bool,select
     let main = constraint_color(k,editor,false)
     let accent = constraint_color(k,editor,selected)
     let color = if legend || r.h <= 2 { accent } else { main }
-    let st = Style { fg: if editor { rgb(0xe2e8f0) } else { .White },bg: color }
+    let st = Style { fg: if editor { cream() } else { .White },bg: color }
     if editor && r.h == 1 { b.paint(r,st); return }
     let border = Block { kind: .QuadrantOutside,style: st,border_style: Style { fg: color,bg: .Reset,add: REVERSED } }
     border.render(r,mut b)
@@ -56,18 +56,18 @@ priv fn constraint_block(mut b: Buffer,r: Rect,c: Constraint,editor: bool,select
 }
 priv fn spacer(mut b: Buffer,r: Rect,editor: bool) {
     if r.empty() || (editor && r.h == 1) { return }
-    let col = if editor { rgb(0x475569) } else { Color.DarkGray }
+    let col = if editor { rgb(0x774352) } else { Color.DarkGray }
     if r.w > 1 {
         let edges = BorderSet { top_left: "┌",top_right: "┐",bottom_left: "└",bottom_right: "┘",left: " ",right: " ",top: " ",bottom: " " }
         Block { custom: .Some(move edges),border_style: fg(col) }.render(r,mut b)
     } else { Paragraph { content: text("\n│\n│\n"),style: fg(col) }.render(r,mut b) }
     if editor {
-        if r.h >= 3 && r.w >= 6 { b.label(r.row(1),"Spacer",.Center,fg(rgb(0x64748b))) }
+        if r.h >= 3 && r.w >= 6 { b.label(r.row(1),"Spacer",.Center,fg(rgb(0xb87582))) }
         if r.h >= 4 {
             let label = "${r.w} px"
             if label.len() >= r.w { label = if r.w > 1 { "${r.w}" } else { "" } }
             let l = line(label)
-            l.style = fg(rgb(0x64748b))
+            l.style = fg(rgb(0xb87582))
             l.alignment = .Some(.Center)
             l.render(r.row(2),mut b)
         }
@@ -138,12 +138,12 @@ pub fn Program.layout_view(mut p: Program,mut b: Buffer) {
     let head = if flex { "Flex Layouts " } else { "Constraints " }
     let hint = if flex { "  Use ◄ ► to change tab, ▲ ▼  to scroll, - + to change spacing " } else { "  Use h l or ◄ ► to change tab and j k or ▲ ▼  to scroll" }
     rich([span(head,mods(BOLD)),plain(hint)]).render(a.row(0),mut b)
-    let colors: Vec<u64> = [0xfb923c,0x38bdf8,0x7dd3fc,0xbae6fd,0x6366f1,0x818cf8,0xa5b4fc]
+    let colors: Vec<u64> = [0xff7348,0xff9175,0xffbc8d,0xffe6d3,0xff4a66,0xff728e,0xffacc2]
     let tabs = Tabs { titles: [],divider: plain(" "),left: "",right: "",selected: .Some(p.n) }
     let count: u64 = if flex { 7 } else { 6 }
     for i in 0..count {
         let title = if flex { " ${flex_name(i)} " } else { "  ${kind_name(i)}  " }
-        let style = if flex { Style { fg: rgb(colors[i]),bg: .Black } } else { Style { fg: rgb(0xe2e8f0),bg: constraint_color(i,false,false) } }
+        let style = if flex { Style { fg: rgb(colors[i]),bg: ink() } } else { Style { fg: cream(),bg: constraint_color(i,false,false) } }
         tabs.titles.push(rich([span(title,style)]))
     }
     tabs.render(a.row(1),mut b)
@@ -164,7 +164,7 @@ pub fn Program.layout_view(mut p: Program,mut b: Buffer) {
     for item in examples {
         if !item.title.is_empty() {
             for s in item.title.split("\n") {
-                let _ = content.write(content.area.row(y),"// $s",Style { fg: rgb(0x94a3b8),add: ITALIC })
+                let _ = content.write(content.area.row(y),"// $s",Style { fg: muted(),add: ITALIC })
                 y += 1
             }
         }
@@ -242,13 +242,13 @@ pub fn Program.explorer_key(mut p: Program,key: str) {
 }
 pub fn Program.explorer(p: Program,mut b: Buffer) {
     let a = split(b.area,.Vertical,[.Length(2),.Length(2),.Length(1),.Length(1),.Fill(1)],0)
-    b.label(a[0].row(0),"Constraint Explorer",.Center,Style { fg: rgb(0xe2e8f0),add: BOLD })
+    b.label(a[0].row(0),"Constraint Explorer",.Center,Style { fg: cream(),add: BOLD })
     Paragraph { content: text("◄ ►: select, ▲ ▼: edit, 1-6: swap, a: add, x: delete, q: quit, +/-: spacing"),
-        alignment: .Center,wrap: true,style: fg(rgb(0x94a3b8)) }.render(a[1],mut b)
+        alignment: .Center,wrap: true,style: fg(muted()) }.render(a[1],mut b)
     let legend = Line {}
     for i in 0..6 {
         if i > 0 { legend.spans.push(plain(" ")) }
-        legend.spans.push(span("  ${i+1}: ${kind_name(i)}  ",Style { fg: rgb(0xe2e8f0),bg: constraint_color(i,true,false) }))
+        legend.spans.push(span("  ${i+1}: ${kind_name(i)}  ",Style { fg: cream(),bg: constraint_color(i,true,false) }))
     }
     Paragraph { content: Text { lines: [legend] },alignment: .Center,wrap: true }.render(a[2],mut b)
     let r = split(a[4],.Vertical,[.Length(3),.Fill(1)],1)
@@ -259,7 +259,7 @@ pub fn Program.explorer(p: Program,mut b: Buffer) {
     for i in 0..6 {
         let areas = split(rows[i],.Vertical,[.Length(if rows[i].h > 4 { 1 } else { 0 }),.Max(1),.Length(4)],0)
         let _ = b.write(areas[0],"Flex::${flex_name(modes[i])}",mods(BOLD))
-        centered(mut b,areas[1],pixel_axis(rows[i].w,p.gap,false),fg(rgb(0x64748b)))
+        centered(mut b,areas[1],pixel_axis(rows[i].w,p.gap,false),fg(rgb(0xb87582)))
         let l = Layout { direction: .Horizontal,flex: flex_kind(modes[i]),spacing: p.gap,constraints: p.constraints.clone() }
         let (blocks,gaps) = l.split_with_spacers(areas[2])
         for j in 0..blocks.len() { constraint_block(mut b,blocks[j],p.constraints[j],true,p.n == j,false) }

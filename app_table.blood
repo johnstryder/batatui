@@ -27,12 +27,12 @@ priv fn contacts(seed: u64) -> Vec<(str,str,str)> {
     out
 }
 pub fn Program.contacts_view(mut p: Program,mut b: Buffer) {
-    let header_colors: Vec<u64> = [0x1e3a8a,0x064e3b,0x312e81,0x7f1d1d]
-    let accent_colors: Vec<u64> = [0x60a5fa,0x34d399,0x818cf8,0xf87171]
-    let cell_colors: Vec<u64> = [0x2563eb,0x059669,0x4f46e5,0xdc2626]
+    let header_colors: Vec<u64> = [0x811331,0x753120,0x71234c,0x6a101a]
+    let accent_colors: Vec<u64> = [0xff6375,0xffb49b,0xff91ba,0xff5045]
+    let cell_colors: Vec<u64> = [0xe32646,0xf8723b,0xd95192,0xdc2626]
     let accent = rgb(accent_colors[p.m%4])
     let areas = split(b.area,.Vertical,[.Min(5),.Length(4)],0)
-    let base = Style { fg: rgb(0xe2e8f0),bg: rgb(0x020617) }
+    let base = Style { fg: cream(),bg: ink() }
     let head = row(["Name","Address","Email"])
     head.style = Style { fg: base.fg,bg: rgb(header_colors[p.m%4]) }
     let data = contacts(p.seed)
@@ -48,7 +48,7 @@ pub fn Program.contacts_view(mut p: Program,mut b: Buffer) {
         let rr = row(["\n$name\n","\n$address\n","\n$email\n"])
         rr.height = 4
         if i == 3 { rr.cells[1] = TableCell { span: 2,content: text("\n[no address or email address is available for this person]\n") } }
-        rr.style = if i%2 == 0 { base } else { Style { bg: rgb(0x0f172a), ..base } }
+        rr.style = if i%2 == 0 { base } else { Style { bg: wine(), ..base } }
         rows.push(move rr)
     }
     let table = Table { rows,header: .Some(move head),style: Style { bg: base.bg },spacing: .Always,symbol: plain("   "),
@@ -94,14 +94,14 @@ pub fn Program.downloads(p: Program,mut b: Buffer) {
     let areas = split(a.inner(1,1),.Vertical,[.Length(2),.Length(4)],0)
     let cols = split(areas[1],.Horizontal,[.Percentage(20),.Percentage(80)],0)
     let done = p.pool.finished
-    LineGauge { ratio: done.to_f64()/10.0,filled: fg(.Blue),label: .Some(line("$done/10")) }.render(areas[0],mut b)
+    LineGauge { ratio: done.to_f64()/10.0,filled: fg(coral()),label: .Some(line("$done/10")) }.render(areas[0],mut b)
     let j: u64 = 0
     for i in 0..4 {
         let id = p.pool.active[i]
         if id >= 10 { continue }
         let ms = p.pool.elapsed[i]
-        rich([plain("•"),span(" download  $id",Style { fg: .LightGreen,add: BOLD }),plain(" (${ms}ms)")]).render(cols[0].row(j),mut b)
-        Gauge { gauge_style: fg(.Yellow),ratio: (ms*100/duration(id,p.seed)).to_f64()/100.0 }.render(cols[1].row(j),mut b)
+        rich([plain("•"),span(" download  $id",Style { fg: peach(),add: BOLD }),plain(" (${ms}ms)")]).render(cols[0].row(j),mut b)
+        Gauge { gauge_style: fg(scarlet()),ratio: (ms*100/duration(id,p.seed)).to_f64()/100.0 }.render(cols[1].row(j),mut b)
         j += 1
     }
     if a.h > 8 {

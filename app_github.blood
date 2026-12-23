@@ -25,14 +25,14 @@ priv fn load_pulls(mut p: Program, data: str) {
 }
 pub fn Program.github(mut p: Program, mut b: Buffer) {
     let a = split(b.area,.Vertical,[.Length(1),.Fill(1)],0)
-    b.paint(a[0],mods(BOLD))
-    b.label(a[0],"Ratatui async example",.Center,mods(BOLD))
+    b.paint(a[0],active_style())
+    b.label(a[0],"Batatui async example",.Center,mods(BOLD))
     let state = line(p.status)
     state.alignment = .Some(.Right)
     let block = Block { titles: [line("Pull Requests"),state],bottom_titles: [line("j/k to scroll, q to quit")] }
     block.render(a[1],mut b)
     let table = Table { rows: [],widths: [.Length(5),.Fill(1),.Max(49)],symbol: plain(">>"),
-        spacing: .Always,row_highlight: Style { bg: .Blue } }
+        spacing: .Always,row_highlight: Style { bg: garnet() } }
     for pr in p.pulls {
         table.rows.push(row(["${pr.number}",safe_field(pr.title),safe_field(pr.html_url)]))
     }
@@ -46,7 +46,7 @@ priv struct GithubApp {
     bytes: std.bytes.Bytes = std.bytes.Bytes.new()
 }
 impl Application for GithubApp {
-    fn view(mut g: Self, mut frame: Frame, now: std.time.Timestamp) { g.program.github(mut frame.buffer) }
+    fn view(mut g: Self, mut frame: Frame, now: std.time.Timestamp) { g.program.draw(mut frame,std.time.utc(now).date) }
     fn on_event(mut g: Self, event: Event, area: Rect) -> Action {
         if event is .Tick && g.program.status == "Loading" {
             let size = g.child.read_stdout_within(mut g.bytes,0) catch {

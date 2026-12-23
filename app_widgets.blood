@@ -6,11 +6,11 @@ pub fn Program.gauges(p: Program,mut b: Buffer) {
     let a = b.area
     let r = split(a,.Vertical,[.Length(2),.Min(0),.Length(1)],0)
     let rows = split(r[1],.Vertical,[.Ratio(1,4),.Ratio(1,4),.Ratio(1,4),.Ratio(1,4)],0)
-    let label = Color.Rgb(226,232,240)
+    let label = cream()
     let heading_style = Style { fg: label,add: BOLD }
-    centered(mut b,r[0],"Ratatui Gauge Example",heading_style)
+    centered(mut b,r[0],"Batatui Gauge Example",heading_style)
     centered(mut b,r[2],"Press ENTER to start",heading_style)
-    let colors: Vec<Color> = [.Rgb(153,27,27),.Rgb(22,101,52),.Rgb(30,64,175),.Rgb(154,52,18)]
+    let colors: Vec<Color> = [garnet(),rgb(0xab1843),rgb(0xc92236),rgb(0xbd492d)]
     let titles = ["Gauge with percentage","Gauge with ratio and custom label","Gauge with ratio (no unicode)","Gauge with ratio (unicode)"]
     let columns = min(a.w,p.ticks)
     let slow = if p.ticks == 0 { 0u64 } else { min(1000,399+min(601,p.ticks)) }
@@ -35,18 +35,18 @@ pub fn Program.scroll_demo(p: Program,mut b: Buffer) {
     let content = Text {}
     for _ in 0..2 {
         content.lines.push(line("This is a line "))
-        content.lines.push(rich([span("This is a line   ",fg(.Red))]))
-        content.lines.push(rich([span("This is a line",Style { bg: .DarkGray })]))
+        content.lines.push(rich([span("This is a line   ",fg(coral()))]))
+        content.lines.push(rich([span("This is a line",Style { bg: wine() })]))
         content.lines.push(rich([span("This is a longer line",mods(CROSSED_OUT))]))
         content.lines.push(line(long_line))
         content.lines.push(rich([span("This is a line",Style { fg: .Reset,bg: .Reset,remove: 511 })]))
-        content.lines.push(rich([plain("Masked text: "),span(masked("password","*"),fg(.Red))]))
+        content.lines.push(rich([plain("Masked text: "),span(masked("password","*"),fg(coral()))]))
     }
     b.label(cs[0],"Use h j k l or ◄ ▲ ▼ ► to scroll ",.Center,mods(BOLD))
     let titles = ["Vertical scrollbar with arrows","Vertical scrollbar without arrows, without track symbol and mirrored",
         "Horizontal scrollbar with only begin arrow & custom thumb symbol","Horizontal scrollbar without arrows & custom thumb and track symbol"]
     for i in 0..4 {
-        let block = Block { style: fg(.Gray),title_style: mods(BOLD),title: titles[i].clone() }
+        let block = Block { style: fg(muted()),title_style: mods(BOLD),title: titles[i].clone() }
         let r = cs[i+1]
         block.render(r,mut b)
         Paragraph { content: content.clone(),scroll_x: if i >= 2 { p.m } else { 0 },scroll_y: if i < 2 { p.n } else { 0 } }.render(block.inner(r),mut b)
@@ -100,12 +100,12 @@ pub fn Program.year(mut p: Program,mut b: Buffer,today: std.time.Date) {
         line("Current date: $iso | Current style: ${styles[style]}")] }
     for i in 0..3 { header.lines[i].alignment = .Some(.Center); header.lines[i].render(r[0].row(i),mut b) }
     let store = CalendarEventStore {}
-    store.add(today,Style { add: BOLD,bg: .Blue })
+    store.add(today,Style { add: BOLD,bg: garnet() })
     let first = std.time.date(d.year,1,1) ?? d
     let start = first
     let days: Vec<u64> = [1,2,22,1,4,21,0,0,22,0,0,21,1]
-    let holiday = Style { fg: .Red,add: UNDERLINED }
-    let season = Style { fg: .Green,bg: .Black,add: UNDERLINED }
+    let holiday = Style { fg: coral(),add: UNDERLINED }
+    let season = Style { fg: peach(),bg: .Black,add: UNDERLINED }
     for i in 0..13 {
         let day = std.time.days_from_civil(start)
         if days[i] != 0 { store.add(std.time.civil_from_days(day+days[i].to_i64()-1),if i%3 == 2 { season } else { holiday }) }
@@ -113,15 +113,15 @@ pub fn Program.year(mut p: Program,mut b: Buffer,today: std.time.Date) {
         if i == 11 { store.add(std.time.civil_from_days(day+22),holiday); store.add(std.time.civil_from_days(day+30),holiday) }
         start = month_shift(start,true)
     }
-    store.add(d,Style { fg: .White,bg: .Red,add: BOLD })
+    store.add(d,Style { fg: cream(),bg: scarlet(),add: BOLD })
     let rows = split(r[1].inner(1,1),.Vertical,[.Ratio(1,3),.Ratio(1,3),.Ratio(1,3)],0)
     start = first
     for row_area in rows {
         let cols = split(row_area,.Horizontal,[.Ratio(1,4),.Ratio(1,4),.Ratio(1,4),.Ratio(1,4)],0)
         for col in cols {
-            let green = Style { fg: .Green,add: BOLD }
+            let green = Style { fg: peach(),add: BOLD }
             let month = Monthly { date: start,events: store.clone(),month_header: .Some(if style == 4 { green } else { Style {} }),
-                style: Style { add: BOLD,bg: .Rgb(50,50,50) } }
+                style: Style { add: BOLD,bg: wine() } }
             if style == 1 || style == 3 { month.surrounding = .Some(mods(DIM)) }
             if style == 2 || style == 3 { month.weekdays = .Some(green) }
             if style == 5 { month.weekdays = .Some(Style { fg: .LightYellow,add: BOLD|DIM }) }

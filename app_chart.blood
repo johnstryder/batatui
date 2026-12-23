@@ -1,11 +1,11 @@
 namespace batatui
 
 priv fn chart_axis(title: str, lo: f64, hi: f64, first: str, middle: str,last: str) -> Axis {
-    Axis { min: lo,max: hi,title: line(title), style: fg(.Gray),
+    Axis { min: lo,max: hi,title: line(title), style: fg(muted()),
         labels: [rich([span(first,mods(BOLD))]),line(middle),rich([span(last,mods(BOLD))])] }
 }
 priv fn chart_panel(mut b: Buffer,r: Rect,title: str) -> Rect {
-    let block = Block { title: title.clone(),title_alignment: .Center,title_style: Style { fg: .Cyan,add: BOLD } }
+    let block = Block { title: title.clone(),title_alignment: .Center,title_style: Style { fg: coral(),add: BOLD } }
     block.render(r,mut b)
     block.inner(r)
 }
@@ -30,14 +30,14 @@ priv fn chart_app(mut b: Buffer,t: u64) {
         x: chart_axis("X Axis",t.to_f64(),t.to_f64()+20.0,"$t","${t+10}","${t+20}")
         y: chart_axis("Y Axis",-20.0,20.0,"-20","0","20")
         datasets: [
-            Dataset { name: .Some(line("data2")),style: fg(.Cyan), data: signal(t,0.2,3.0,18.0,5) },
-            Dataset { name: .Some(line("data3")),style: fg(.Yellow), marker: .Braille,data: signal(t,0.1,2.0,10.0,10) }
+            Dataset { name: .Some(line("data2")),style: fg(coral()), data: signal(t,0.2,3.0,18.0,5) },
+            Dataset { name: .Some(line("data3")),style: fg(peach()), marker: .Braille,data: signal(t,0.1,2.0,10.0,10) }
         ]
     }
     let wave_area = panel(mut b,top[0],"")
     wave.render(wave_area,mut b)
     let values: Vec<f64> = [0.4,2.9,13.5,41.1,80.1,100.0,80.1,41.1,13.5,2.9,0.4]
-    let bars = Dataset { marker: .HalfBlock,graph: .Bar,style: fg(.Blue) }
+    let bars = Dataset { marker: .HalfBlock,graph: .Bar,style: fg(scarlet()) }
     for i in 0..values.len() { bars.data.push(point(i.to_f64()*10.0,values[i])) }
     let axis = chart_axis("",0.0,100.0,"0","50","100.0")
     let area = chart_panel(mut b,top[1],"Bar chart")
@@ -47,18 +47,18 @@ priv fn chart_app(mut b: Buffer,t: u64) {
         x: chart_axis("X Axis",0.0,5.0,"0","2.5","5.0")
         y: chart_axis("Y Axis",0.0,5.0,"0","2.5","5.0")
         legend: .Some(.TopLeft),legend_width: .Ratio(1,2),legend_height: .Ratio(1,2)
-        datasets: [Dataset { graph: .Line,marker: .Braille,style: fg(.Yellow),data: [point(1.0,1.0),point(4.0,4.0)],
+        datasets: [Dataset { graph: .Line,marker: .Braille,style: fg(peach()),data: [point(1.0,1.0),point(4.0,4.0)],
             name: .Some(rich([span("Line from only 2 points",mods(ITALIC))])) }]
     }.render(line_area,mut b)
     let scatter_area = chart_panel(mut b,bottom[1],"Scatter chart")
     Chart {
-        x: Axis { title: line("Year"),min: 1960.0,max: 2020.0,style: fg(.Gray),labels: [line("1960"),line("1990"),line("2020")] }
-        y: Axis { title: line("Cost"),max: 75000.0,style: fg(.Gray),labels: [line("0"),line("37 500"),line("75 000")] }
+        x: Axis { title: line("Year"),min: 1960.0,max: 2020.0,style: fg(muted()),labels: [line("1960"),line("1990"),line("2020")] }
+        y: Axis { title: line("Cost"),max: 75000.0,style: fg(muted()),labels: [line("0"),line("37 500"),line("75 000")] }
         legend_width: .Ratio(1,2),legend_height: .Ratio(1,2)
         datasets: [
-            Dataset { name: .Some(line("Heavy")),style: fg(.Yellow),data: heavy_payload() },
-            Dataset { name: .Some(rich([span("Medium",mods(UNDERLINED))])),style: fg(.Magenta),marker: .Custom(215),data: medium_payload() },
-            Dataset { name: .Some(line("Small")),style: fg(.Cyan),marker: .Custom(43),data: small_payload() }
+            Dataset { name: .Some(line("Heavy")),style: fg(peach()),data: heavy_payload() },
+            Dataset { name: .Some(rich([span("Medium",mods(UNDERLINED))])),style: fg(cream()),marker: .Custom(215),data: medium_payload() },
+            Dataset { name: .Some(line("Small")),style: fg(coral()),marker: .Custom(43),data: small_payload() }
         ]
     }.render(scatter_area,mut b)
 }

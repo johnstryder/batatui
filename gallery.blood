@@ -2,11 +2,12 @@ namespace batatui
 
 priv fn gallery(mut app: App, mut frame: Frame) {
     let a = frame.buffer.area
+    frame.buffer.paint(a,blood_style())
     let names = if app.apps { programs() } else { examples() }
     let panels = split(a,.Vertical,[.Length(1),.Fill(1),.Length(1)],0)
     let section = if app.apps { "Apps" } else { "Widget examples" }
-    let header = rich([span(" Batatui ",Style { fg: .Black, bg: .LightRed, add: BOLD }),
-        span("  $section   /   v0.30.2",fg(.Gray))])
+    let header = rich([span(" Batatui ",active_style()),
+        span("  $section   /   v0.1.0",fg(cream()))])
     frame.render_widget(header,panels[0])
     let main = panels[1]
     let menu = main
@@ -19,17 +20,17 @@ priv fn gallery(mut app: App, mut frame: Frame) {
             frame.render_widget(BatatuiLogo { small: true },cols[1].centered(29,3))
         }
     }
-    let border = Block { kind: .Rounded, title: " Examples ", border_style: fg(.DarkGray) }
+    let border = Block { kind: .Rounded, title: " Examples ", border_style: fg(muted()) }
     frame.render_widget(border,menu)
     let list = List {
-        items: [], style: fg(.Gray), symbol: plain(" › "), scroll_padding: 1
-        highlight: Style { fg: .Black, bg: .LightRed, add: BOLD }
+        items: [], style: fg(cream()), symbol: plain(" › "), scroll_padding: 1
+        highlight: active_style()
     }
     for name in names { list.items.push(text(name)) }
     let selection = Selection { selected: .Some(app.index), offset: app.list_offset }
     frame.render_stateful_widget(list,border.inner(menu),mut selection)
     app.list_offset = selection.offset
-    frame.render_widget(span(" ↑/↓ select   Tab widgets/apps   Enter open   Esc back   q quit",fg(.Cyan)),panels[2])
+    frame.render_widget(span(" ↑/↓ select   Tab widgets/apps   Enter open   Esc back   q quit",fg(coral())),panels[2])
 }
 impl Application for App {
     fn take_history(mut app: Self) -> Vec<str> {

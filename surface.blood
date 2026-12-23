@@ -95,14 +95,14 @@ pub fn Program.surface(mut p: Program,mut f: Frame) {
     let status = if p.paused { "Paused" } else { "Live" }
     let palettes = ["plasma","phosphor","fear","calm","inferno","viridis"]
     let title = "volatility-surface - Status: $status, Palette: ${palettes[p.camera.palette%6]}, FPS: ${p.fps/10}"
-    centered(mut f.buffer,areas[0],title,Style { fg: rgb(0x1e293b),bg: rgb(0xf1f5f9) })
+    centered(mut f.buffer,areas[0],title,Style { fg: ink(),bg: coral() })
     let seed = if p.seed == 0 { 0u64 } else { p.seed+p.ticks }
     let levels = surface_values(p.ticks.to_f64()*0.05,seed)
     f.render_stateful_widget(VolatilitySurface { levels },areas[1],mut p.camera)
-    let keys = fg(.Cyan)
+    let keys = fg(peach())
     let footer = rich([span("↑↓←→/hjkl",keys),plain(" Rotate | "),span("zx",keys),plain(" Zoom | "),
         span("p",keys),plain(" Palette | "),span("space",keys),plain(" Pause | "),span("ctrl-r",keys),plain(" Reset | "),span("q",keys),plain(" Quit")])
-    Paragraph { content: Text { lines: [footer] },alignment: .Center,style: Style { fg: rgb(0x94a3b8),bg: rgb(0x020617) } }.render(areas[2],mut f.buffer)
+    Paragraph { content: Text { lines: [footer] },alignment: .Center,style: Style { fg: muted(),bg: ink() } }.render(areas[2],mut f.buffer)
 }
 test "surface rotation and zoom are bounded and pause freezes the model" {
     let p = Program.new("volatility-surface",0,0)
