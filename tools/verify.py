@@ -4,6 +4,7 @@ import random
 import subprocess
 import sys
 
+from compare import frame
 from reference import ORACLE, ROOT, EXAMPLES, build
 
 
@@ -13,6 +14,23 @@ def run(*command):
 
 def python(script, *args):
     run(sys.executable, ROOT / "tools" / script, *args)
+
+
+def sweep():
+    count = 0
+    for name in ["scrollbar", "line-gauge", "sparkline"]:
+        for w, h in [(40, 12), (80, 24), (121, 39)]:
+            for i in range(w + 1 if name == "line-gauge" else 100):
+                args = name, w, h, i, 99 - i if name == "scrollbar" else 0
+                expected = frame([ORACLE], *args)
+                actual = frame([ROOT / "bloody_ratatui", "--cells"], *args)
+                if expected != actual:
+                    at = next(j for j, cell in enumerate(expected) if cell != actual[j])
+                    raise ValueError(f"{args} cell ({at % w}, {at // w}) "
+                                     f"{expected[at]!r} != {actual[at]!r}")
+                count += 1
+    print(f"{count} frames matched across the animation and scroll sweeps")
+    return count
 
 
 def verify():
@@ -37,7 +55,7 @@ def verify():
     for state in states:
         python("compare.py", *dynamic, "--state", state, "--size", "80x24",
                "--size", "42x8", "--size", "57x15")
-    count = len(sizes)*17 + len(dynamic)*len(states)*3
+    count = len(sizes)*17 + len(dynamic)*len(states)*3 + sweep()
     print(f"All {count} widget frames matched Ratatui v0.30.2")
 
 
