@@ -21,6 +21,54 @@ blood run -- app demo2
 
 **Tab** switches galleries, **↑/↓** selects, **Enter** opens and **Esc** goes back.
 
+## Use it in your own Blood package
+
+Put this package and your application in the same Blood workspace. For
+example, a workspace with sibling directories `app/` and `batatui/`
+can use the following files. The dependency declares `allow_ffi` for the
+standard library's POSIX terminal polling calls.
+
+`workspace.blood`
+
+```blood
+Workspace { members: ["app", "batatui"] }
+```
+
+`app/package.blood`
+
+```blood
+Package {
+    name: "app"
+    entry: "app.main"
+    deps: [Dep { name: "batatui", allow_ffi: true }]
+}
+```
+
+`app/main.blood`
+
+```blood
+namespace app
+pub fn main() needs { std.sys.Stdio } fails { std.sys.IoError } {
+    let area = batatui.rect(0,0,15,3)
+    let f = batatui.Terminal {}.frame(area)
+    let w = batatui.Bordered {
+        block: batatui.Block { title: "Test" }
+        content: "Hello"
+    }
+    f.render_widget(w,area)
+    std.sys.Stdio.write_out(f.buffer.plain())?
+}
+```
+
+Run `blood run app.main` from the workspace root. The external package test
+in [tools/consumer_test.sh](tools/consumer_test.sh) exercises this API.
+
+```text
+┌Test─────────┐
+│Hello        │
+└─────────────┘
+```
+
 ## More demos
 
 Run any example with `blood run -- app <name>`. Each name links to its [VHS tape](examples/vhs).
@@ -31,4 +79,4 @@ Run any example with `blood run -- app <name>`. Each name links to its [VHS tape
 | ![Rotating a 3D volatility surface and switching palettes](examples/volatility-surface.gif)<br>[`volatility-surface`](examples/vhs/volatility-surface.tape) | ![Editing constraints and spacing across seven layouts](examples/constraint-explorer.gif)<br>[`constraint-explorer`](examples/vhs/constraint-explorer.tape) |
 | ![Live signals alongside bar, line and scatter charts](examples/chart.gif)<br>[`chart`](examples/vhs/chart.tape) | ![Four progress gauges comparing percentages, ratios and Unicode](examples/gauge.gif)<br>[`gauge`](examples/vhs/gauge.tape) |
 
-[App controls](APPS.md) · [Use the library](CONTRIBUTING.md#use-it-in-your-own-blood-package) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[App controls](APPS.md) · [Library guide](CONTRIBUTING.md#library-guide) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
