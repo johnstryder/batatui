@@ -9,7 +9,7 @@ pub const ALL: u64 = 15
 pub enum BorderType {
     Plain, Rounded, Thick, Double, QuadrantInside, QuadrantOutside, ProportionalWide,
     ProportionalTall, Solid, LightDoubleDashed, HeavyDoubleDashed, LightTripleDashed,
-    HeavyTripleDashed, LightQuadrupleDashed, HeavyQuadrupleDashed
+    HeavyTripleDashed, LightQuadrupleDashed, HeavyQuadrupleDashed, OneEighthWide, OneEighthTall, Empty
 }
 priv fn border_set(kind: BorderType) -> str {
     match kind {
@@ -21,6 +21,9 @@ priv fn border_set(kind: BorderType) -> str {
         .QuadrantOutside => "▛▜▙▟▌▐▀▄"
         .ProportionalWide => "▄▄▀▀██▄▀"
         .ProportionalTall => "██████▀▄"
+        .OneEighthWide => "▁▁▔▔▏▕▁▔"
+        .OneEighthTall => "▕▏▕▏▕▏▔▁"
+        .Empty => "        "
         .Solid => "████████"
         .LightDoubleDashed => "┌┐└┘╎╎╌╌"
         .HeavyDoubleDashed => "┏┓┗┛╏╏╍╍"
@@ -28,6 +31,26 @@ priv fn border_set(kind: BorderType) -> str {
         .HeavyTripleDashed => "┏┓┗┛┇┇┅┅"
         .LightQuadrupleDashed => "┌┐└┘┊┊┈┈"
         .HeavyQuadrupleDashed => "┏┓┗┛┋┋┉┉"
+    }
+}
+pub struct BorderSet {
+    pub top_left: str, pub top_right: str, pub bottom_left: str, pub bottom_right: str
+    pub left: str, pub right: str, pub top: str, pub bottom: str
+}
+pub fn BorderSet.from_kind(kind: BorderType) -> BorderSet {
+    let source = border_set(kind)
+    let parts: Vec<str> = []
+    let i: u64 = 0
+    while i < source.len() {
+        let j = std.text.next_grapheme(source,i)
+        parts.push(source[i..j].clone())
+        i = j
+    }
+    BorderSet {
+        top_left: parts[0].clone(), top_right: parts[1].clone()
+        bottom_left: parts[2].clone(), bottom_right: parts[3].clone()
+        left: parts[4].clone(), right: parts[5].clone()
+        top: parts[6].clone(), bottom: parts[7].clone()
     }
 }
 @derive(Copy)
@@ -68,6 +91,8 @@ pub struct Block {
     pub title_style: Style = Style {}
     pub borders: u64 = ALL
     pub kind: BorderType = .Plain
+    pub custom: Option<BorderSet> = .None
+    pub title_alignment: Alignment = .Left
     pub merge: MergeStrategy = .Replace
     pub style: Style = Style {}
     pub border_style: Style = Style {}
@@ -84,19 +109,32 @@ pub fn Block.inner(block: Block, area: Rect) -> Rect {
     let bot = p.bottom+if !block.bottom_titles.is_empty() { 1 } else { bit(block.borders,BOTTOM) }
     rect(area.x+min(l,area.w),area.y+min(t,area.h),sub(area.w,l+r),sub(area.h,t+bot))
 }
-priv fn draw_titles(lines: Vec<Line>, r: Rect, style: Style, mut b: Buffer) {
-    let offset: u64 = 0
+priv fn Block.draw_titles(block: Block, lines: Vec<Line>, r: Rect, mut b: Buffer) {
+    // Overlap is resolved by drawing left, then center, then right titles.
+    let centered: u64 = 0
     for l in lines {
-        let w = min(r.w,l.width())
-        let x = match l.alignment ?? .Left {
-            .Left => min(offset,r.w)
-            .Center => (r.w-w)/2
-            .Right => r.w-w
+        if (l.alignment ?? block.title_alignment) == .Center { centered += l.width()+1 }
+    }
+    centered = sub(centered,1)
+    for align in [Alignment.Left,Alignment.Center,Alignment.Right] {
+        let offset: u64 = if align == .Center { sub(r.w,centered)/2 } else { 0 }
+        let crop: u64 = if align == .Center { sub(centered,r.w)/2 } else { 0 }
+        for i in 0..lines.len() {
+            if offset >= r.w { break }
+            let index = if align == .Right { lines.len()-1-i } else { i }
+            if (lines[index].alignment ?? block.title_alignment) != align { continue }
+            let l = lines[index].clone()
+            let w = sub(min(r.w-offset,l.width()),crop)
+            let x = if align == .Right { r.w-offset-w } else { offset }
+            let a = rect(r.x+x,r.y,w,r.h)
+            if align == .Center && centered > r.w {
+                l.alignment = if crop > 0 { .Some(.Right) } else { .Some(.Left) }
+                crop = sub(crop,w+1)
+            }
+            b.paint(a,block.title_style)
+            l.render(a,mut b)
+            offset += w+1
         }
-        let a = rect(r.x+x,r.y,min(w,r.w-x),r.h)
-        b.paint(a,style)
-        l.render(a,mut b)
-        offset += w+1
     }
 }
 priv fn Block.edge(block: Block, mut b: Buffer, x: u64, y: u64, symbol: str) {
@@ -111,7 +149,7 @@ pub fn Block.render(block: Block, area: Rect, mut b: Buffer) {
     if r.empty() { return }
     if block.shadow is .Some(sh) { sh.render(r,mut b) }
     b.paint(r,block.style)
-    let symbols = border_set(block.kind)
+    let symbols = block.custom.clone() ?? BorderSet.from_kind(block.kind)
     let sides = block.borders
     let x = r.right()-1
     let y = r.bottom()-1
@@ -121,27 +159,32 @@ pub fn Block.render(block: Block, area: Rect, mut b: Buffer) {
     let x0 = r.x+bit(inset,LEFT)
     let x1 = r.right()-bit(inset,RIGHT)
     if sides & LEFT != 0 {
-        for j in y0..y1 { block.edge(mut b,r.x,j,symbols[12..15].clone()) }
+        for j in y0..y1 { block.edge(mut b,r.x,j,symbols.left) }
     }
     if sides & TOP != 0 {
-        for i in x0..x1 { block.edge(mut b,i,r.y,symbols[18..21].clone()) }
+        for i in x0..x1 { block.edge(mut b,i,r.y,symbols.top) }
     }
     if sides & RIGHT != 0 {
-        for j in y0..y1 { block.edge(mut b,x,j,symbols[15..18].clone()) }
+        for j in y0..y1 { block.edge(mut b,x,j,symbols.right) }
     }
     if sides & BOTTOM != 0 {
-        for i in x0..x1 { block.edge(mut b,i,y,symbols[21..24].clone()) }
+        for i in x0..x1 { block.edge(mut b,i,y,symbols.bottom) }
     }
     // Preserve the corner order when a one-row or one-column area collapses.
-    if sides & 6 == 6 { block.edge(mut b,x,y,symbols[9..12].clone()) }
-    if sides & 3 == 3 { block.edge(mut b,x,r.y,symbols[3..6].clone()) }
-    if sides & 12 == 12 { block.edge(mut b,r.x,y,symbols[6..9].clone()) }
-    if sides & 9 == 9 { block.edge(mut b,r.x,r.y,symbols[0..3].clone()) }
+    if sides & 6 == 6 { block.edge(mut b,x,y,symbols.bottom_right) }
+    if sides & 3 == 3 { block.edge(mut b,x,r.y,symbols.top_right) }
+    if sides & 12 == 12 { block.edge(mut b,r.x,y,symbols.bottom_left) }
+    if sides & 9 == 9 { block.edge(mut b,r.x,r.y,symbols.top_left) }
     let dx = bit(sides,LEFT)
     let title = rect(r.x+dx,r.y,sub(r.w,dx+bit(sides,RIGHT)),1)
-    if !block.title.is_empty() { let _ = b.write(title,block.title,block.title_style) }
-    draw_titles(block.titles,title,block.title_style,mut b)
-    draw_titles(block.bottom_titles,Rect { y: r.bottom()-1, ..title },block.title_style,mut b)
+    if block.title.is_empty() {
+        block.draw_titles(block.titles,title,mut b)
+    } else {
+        let lines: Vec<Line> = [line(block.title)]
+        for l in block.titles { lines.push(l.clone()) }
+        block.draw_titles(lines,title,mut b)
+    }
+    block.draw_titles(block.bottom_titles,Rect { y: r.bottom()-1, ..title },mut b)
 }
 pub struct Fill { pub symbol: str, pub style: Style = Style {} }
 pub fn Fill.render(fill: Fill, area: Rect, mut b: Buffer) {
@@ -156,4 +199,18 @@ test "border junction and shadow clipping" {
     let b = Buffer.new(r)
     Block { title: "Hi", shadow: .Some(Shadow { symbol: "▓" }) }.render(r,mut b)
     assert b.plain() == "┌Hi─────┐\n│       │\n└───────┘\n"
+}
+test "custom borders group each alignment independently" {
+    let r = rect(0,0,15,3)
+    let b = Buffer.new(r)
+    let symbols = BorderSet.from_kind(.Empty)
+    symbols.top = "-"
+    symbols.bottom = "."
+    let c = line("C")
+    c.alignment = .Some(.Center)
+    let d = line("D")
+    d.alignment = .Some(.Right)
+    Block { title: "A", titles: [line("B"),c.clone(),d.clone(),d.clone()],
+        bottom_titles: [c.clone(),c.clone()], custom: .Some(move symbols) }.render(r,mut b)
+    assert b.plain() == " A-B---C---D-D \n               \n .....C.C..... \n"
 }
