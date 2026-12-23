@@ -66,13 +66,13 @@ priv fn example_shadow(mut b: Buffer) {
     }
 }
 pub fn logo(small: bool) -> Text {
-    if small { text("█▀▀▄ ▄▀▀▄▝▜▛▘▄▀▀▄▝▜▛▘█  █ █\n█▀▀▄ █▀▀█ ▐▌ █▀▀█ ▐▌ ▀▄▄▀ █") }
-    else { text("▛▚▗▀▖▜▘▞▚▝▛▐ ▌▌\n▛▚▐▀▌▐ ▛▜ ▌▝▄▘▌") }
+    if small { text("█▀▀▄ ▄▀▀▄▝▜▛▘▄▀▀▄▝▜▛▘█  █ █\n█▄▄▀ █▀▀█ ▐▌ █▀▀█ ▐▌ ▀▄▄▀ █") }
+    else { text("▛▖▗▀▖▜▘▞▚▝▛▐ ▌▌\n▙▘▐▀▌▐ ▛▜ ▌▝▄▘▌") }
 }
 priv fn example_logo(mut b: Buffer, small: bool) {
     let r = b.area
     let _ = b.write(r.row(0),"Powered by",Style {})
-    RatatuiLogo { small }.render(rect(0,1,r.w,sub(r.h,1)),mut b)
+    BatatuiLogo { small }.render(rect(0,1,r.w,sub(r.h,1)),mut b)
 }
 
 priv fn example_gauge(mut b: Buffer) {

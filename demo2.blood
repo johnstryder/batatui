@@ -59,7 +59,7 @@ priv fn about_page(mut b: Buffer,r: Rect,i: u64) {
     block.render(a,mut b)
     let s = "- cooking up terminal user interfaces -\n\n    Ratatui is a Rust crate that provides widgets (e.g. Paragraph, Table) and draws them to the screen efficiently every frame."
     Paragraph { content: text(s),wrap: true,trim: true }.render(block.inner(a),mut b)
-    RatatuiMascot { blink: i%2 == 1 }.render(cols[0].inner(2,0),mut b)
+    BatatuiMascot { blink: i%2 == 1 }.render(cols[0].inner(2,0),mut b)
 }
 priv fn slim_scroll(mut b: Buffer,r: Rect,count: u64,i: u64,viewport: u64,left: bool) {
     Scrollbar { orientation: if left { .VerticalLeft } else { .VerticalRight },begin: plain(""),end: plain(""),

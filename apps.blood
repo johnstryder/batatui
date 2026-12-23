@@ -289,9 +289,9 @@ priv fn release_header(mut b: Buffer) {
             .Rgb(dim,dim,sky),.Rgb(blue,dim,sky),.Rgb(red,dim,sky)]
         let letters = split(row_area,.Horizontal,[.Length(5),.Length(4),.Length(4),.Length(4),.Length(4),.Length(5),.Length(1)],0)
         for j in 0..7 { b.paint(letters[j],fg(palette[j])) }
-        RatatuiLogo { small: true }.render(row_area,mut b)
+        BatatuiLogo { small: true }.render(row_area,mut b)
     }
-    RatatuiLogo { small: true }.render(logo_rows[1],mut b)
+    BatatuiLogo { small: true }.render(logo_rows[1],mut b)
     let _ = b.write(logo_rows[2],"v0.30.1 \"Bryndza\"",mods(DIM))
     let rows = split(columns[2],.Vertical,[.Length(6),.Length(6)],-1)
     for i in 0..2 {

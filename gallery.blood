@@ -14,9 +14,9 @@ priv fn gallery(mut app: App, mut frame: Frame) {
         let cols = split(main,.Horizontal,[.Fill(1),.Length(36)],1)
         menu = cols[0]
         if main.h >= 16 {
-            frame.render_widget(RatatuiMascot {},cols[1].centered(32,16))
+            frame.render_widget(BatatuiMascot {},cols[1].centered(32,16))
         } else {
-            frame.render_widget(RatatuiLogo { small: true },cols[1].centered(27,2))
+            frame.render_widget(BatatuiLogo { small: true },cols[1].centered(27,2))
         }
     }
     let border = Block { kind: .Rounded, title: " Examples ", border_style: fg(.DarkGray) }

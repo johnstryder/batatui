@@ -77,10 +77,10 @@ impl Widget for Chart {
 impl Widget for BarChart {
     fn draw(w: Self, area: Rect, mut b: Buffer) { w.render(area,mut b) }
 }
-impl Widget for RatatuiLogo {
+impl Widget for BatatuiLogo {
     fn draw(w: Self, area: Rect, mut b: Buffer) { w.render(area,mut b) }
 }
-impl Widget for RatatuiMascot {
+impl Widget for BatatuiMascot {
     fn draw(w: Self, area: Rect, mut b: Buffer) { w.render(area,mut b) }
 }
 impl StatefulWidget<Selection> for Table {
