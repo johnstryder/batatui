@@ -1,7 +1,7 @@
 namespace bloody_ratatui
 
 priv fn example_list(mut app: App, mut b: Buffer) {
-    heading(mut b,"List Widget"," (Press 'q' to quit and arrow keys to navigate)")
+    if b.area.h > 2 { heading_at(mut b,"List Widget"," (Press 'q' to quit and arrow keys to navigate)") }
     let a = split(b.area,.Vertical,[.Length(1),.Fill(1),.Fill(1)],1)
     let state = Selection { selected: .Some(app.n%4), offset: app.offset }
     List { items: [text("Item 1"),text("Item 2"),text("Item 3"),text("Item 4")],

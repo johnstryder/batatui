@@ -2,6 +2,7 @@ namespace bloody_ratatui
 
 @derive(Copy, Eq)
 pub enum HighlightSpacing { Always, WhenSelected, Never }
+@derive(Copy)
 pub struct Selection {
     pub selected: Option<u64> = .None
     pub offset: u64 = 0

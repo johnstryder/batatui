@@ -8,7 +8,7 @@ priv fn example_block(mut b: Buffer) {
     Block { title: "Custom borders", kind: .Rounded, border_style: fg(.Red) }.render(a[2],mut b)
 }
 priv fn example_collapsed(mut b: Buffer, selected: u64) {
-    heading(mut b,"Block With Collapsed Borders"," (Press 'q' to quit)")
+    heading_at(mut b,"Block With Collapsed Borders"," (Press 'q' to quit)")
     let area = rect(0,1,b.area.w,sub(b.area.h,1))
     let v = split(area,.Vertical,[.Fill(1),.Fill(1),.Fill(1)],-1)
     let h = split(v[1],.Horizontal,[.Fill(1),.Fill(1)],-1)
@@ -38,6 +38,7 @@ priv fn example_paragraph(mut b: Buffer) {
     Paragraph { content: recipe, style: fg(.White), wrap: true, trim: true }.render(a[1],mut b)
 }
 priv fn example_shadow(mut b: Buffer) {
+    if b.area.h <= 1 { return }
     let top = b.area.row(0)
     Line { spans: [plain("Shadow Widget (press any key to quit)")], style: mods(BOLD), alignment: .Some(.Center) }.render(top,mut b)
     let area = rect(0,2,b.area.w,sub(b.area.h,2))
@@ -75,7 +76,7 @@ priv fn example_logo(mut b: Buffer, small: bool) {
 }
 
 priv fn example_gauge(mut b: Buffer) {
-    heading(mut b,"Gauge Widget"," (Press 'q' to quit)")
+    if b.area.h > 2 { heading_at(mut b,"Gauge Widget"," (Press 'q' to quit)") }
     let rows = split(b.area,.Vertical,[.Length(1),.Max(2),.Fill(1)],1)
     Gauge { ratio: 0.8, style: mods(BOLD), gauge_style: Style { fg: .Blue, bg: .Black },
         label: .Some(plain("Year Progress")) }.render(rows[1],mut b)
@@ -84,9 +85,10 @@ priv fn example_gauge(mut b: Buffer) {
 }
 priv fn example_line_gauge(mut b: Buffer, columns: u64) {
     let a = b.area
-    Paragraph { content: text("LineGauge Example"), alignment: .Center, style: mods(BOLD) }.render(a.row(0),mut b)
+    let header = split(rect(0,0,a.w,min(3,a.h)),.Vertical,[.Length(1),.Min(1)],0)
+    Paragraph { content: text("LineGauge Example"), alignment: .Center, style: mods(BOLD) }.render(header[0],mut b)
     let help = "(Press 'SPACE' to start/stop progress, 'r' to reset progress, 'q' to quit)"
-    Paragraph { content: text(help), alignment: .Center }.render(a.row(1),mut b)
+    Paragraph { content: text(help), alignment: .Center }.render(header[1],mut b)
     let full = ["─","⣿","▰"]
     let empty = ["─","⣿","▱"]
     let active: Vec<u8> = [149,45,75]
@@ -98,7 +100,7 @@ priv fn example_line_gauge(mut b: Buffer, columns: u64) {
     }
 }
 priv fn example_sparkline(mut b: Buffer, count: u64) {
-    heading(mut b,"Sparkline Widget"," (Press 'q' to quit)")
+    if b.area.h > 3 { heading_at(mut b,"Sparkline Widget"," (Press 'q' to quit)") }
     let rows = split(b.area,.Vertical,[.Length(1),.Max(2),.Fill(1),.Fill(1)],1)
     let bars = Sparkline { maximum: .Some(10), style: fg(.Cyan) }
     let wave = Sparkline { maximum: .Some(100), rtl: true, style: Style { fg: .Magenta, bg: .Black },

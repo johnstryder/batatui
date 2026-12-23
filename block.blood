@@ -99,29 +99,44 @@ priv fn draw_titles(lines: Vec<Line>, r: Rect, style: Style, mut b: Buffer) {
         offset += w+1
     }
 }
+priv fn Block.edge(block: Block, mut b: Buffer, x: u64, y: u64, symbol: str) {
+    let i = b.index(x,y)
+    if b.cells[i].occupied && block.merge != .Replace {
+        let merged = merge_symbol(b.cells[i].symbol,symbol,block.merge)
+        b.set(x,y,merged,block.border_style)
+    } else { b.set(x,y,symbol,block.border_style) }
+}
 pub fn Block.render(block: Block, area: Rect, mut b: Buffer) {
     let r = b.area.intersection(area)
     if r.empty() { return }
     if block.shadow is .Some(sh) { sh.render(r,mut b) }
     b.paint(r,block.style)
-    let syms = border_set(block.kind)
+    let symbols = border_set(block.kind)
     let sides = block.borders
-    for y in r.y..r.bottom() {
-        let t = y == r.y && sides & TOP != 0
-        let bottom = y+1 == r.bottom() && sides & BOTTOM != 0
-        for x in r.x..r.right() {
-            let l = x == r.x && sides & LEFT != 0
-            let right = x+1 == r.right() && sides & RIGHT != 0
-            if !l && !right && !t && !bottom { continue }
-            let k: u64 = if t && l { 0 } else if t && right { 1 } else if bottom && l { 2 }
-                else if bottom && right { 3 } else if bottom { 7 } else if right { 5 }
-                else if t { 6 } else { 4 }
-            let sym = syms[k*3..k*3+3].clone()
-            let i = b.index(x,y)
-            if b.cells[i].occupied { sym = merge_symbol(b.cells[i].symbol,sym,block.merge) }
-            b.set(x,y,sym,block.border_style)
-        }
+    let x = r.right()-1
+    let y = r.bottom()-1
+    let inset = if block.merge == .Replace { 0u64 } else { sides }
+    let y0 = r.y+bit(inset,TOP)
+    let y1 = r.bottom()-bit(inset,BOTTOM)
+    let x0 = r.x+bit(inset,LEFT)
+    let x1 = r.right()-bit(inset,RIGHT)
+    if sides & LEFT != 0 {
+        for j in y0..y1 { block.edge(mut b,r.x,j,symbols[12..15].clone()) }
     }
+    if sides & TOP != 0 {
+        for i in x0..x1 { block.edge(mut b,i,r.y,symbols[18..21].clone()) }
+    }
+    if sides & RIGHT != 0 {
+        for j in y0..y1 { block.edge(mut b,x,j,symbols[15..18].clone()) }
+    }
+    if sides & BOTTOM != 0 {
+        for i in x0..x1 { block.edge(mut b,i,y,symbols[21..24].clone()) }
+    }
+    // Preserve the corner order when a one-row or one-column area collapses.
+    if sides & 6 == 6 { block.edge(mut b,x,y,symbols[9..12].clone()) }
+    if sides & 3 == 3 { block.edge(mut b,x,r.y,symbols[3..6].clone()) }
+    if sides & 12 == 12 { block.edge(mut b,r.x,y,symbols[6..9].clone()) }
+    if sides & 9 == 9 { block.edge(mut b,r.x,r.y,symbols[0..3].clone()) }
     let dx = bit(sides,LEFT)
     let title = rect(r.x+dx,r.y,sub(r.w,dx+bit(sides,RIGHT)),1)
     if !block.title.is_empty() { let _ = b.write(title,block.title,block.title_style) }

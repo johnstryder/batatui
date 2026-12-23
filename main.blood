@@ -12,6 +12,9 @@ pub struct App {
     pub offset: u64 = 0
 }
 priv fn heading(mut b: Buffer, title: str, hint: str) {
+    if b.area.h > 1 { heading_at(mut b,title,hint) }
+}
+priv fn heading_at(mut b: Buffer, title: str, hint: str) {
     let l = rich([span(title,mods(BOLD)),plain(hint)])
     l.alignment = .Some(.Center)
     let top = b.area.row(0)
@@ -104,7 +107,7 @@ priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std
     if app.name == "logo" && args.len() > i+1 && args[i+1] == "small" { app.n = 1 }
     let fd = std.os.from_raw(0)
     defer { let _ = std.os.into_raw(move fd) }
-    if !cells && !plain_output && (try std.sys.Tty.winsize(fd)).is_ok() {
+    if !cells && !plain_output && std.sys.Stdio.is_tty(0) && std.sys.Stdio.is_tty(1) {
         run_tty(mut app,fd)?
         return
     }

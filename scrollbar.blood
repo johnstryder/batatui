@@ -2,6 +2,7 @@ namespace bloody_ratatui
 
 @derive(Copy, Eq)
 pub enum Orientation { VerticalLeft, VerticalRight, HorizontalTop, HorizontalBottom }
+@derive(Copy)
 pub struct ScrollbarState {
     pub length: u64, pub position: u64 = 0, pub viewport: u64 = 0
 }
