@@ -7,7 +7,7 @@ A [Blood](https://github.com/anomalyco/blood) library for cooking up terminal us
 > We’re keeping the two implementations close so we can test them side by side.
 > If Blood’s verification tools uncover a bug or a benchmark suggests a speedup, we’ll check whether the same fix helps Ratatui.
 
-![Batatui’s bat mascot and demo2 tabs for recipes, email, traceroute and weather](examples/demo2.gif)
+![Batatui demo2 with the Count’s blood pudding recipe, castle inbox, traceroute and Halloween forecast for Transylvania](examples/demo2.gif)
 
 ## Try it
 
