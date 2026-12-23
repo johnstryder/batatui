@@ -1,8 +1,9 @@
 namespace batatui
 
 priv fn programs() -> Vec<str> {
-    ["advanced-widget-impl","hello-world","hyperlink","minimal","modifiers","panic","popup",
-        "release-header","weather","widget-ref-container"]
+    ["advanced-widget-impl","hello-world","hyperlink","input-form","minimal",
+        "modifiers","panic","popup","release-header","todo-list",
+        "user-input","weather","widget-ref-container"]
 }
 
 pub struct Program {
@@ -11,6 +12,9 @@ pub struct Program {
     pub m: u64 = 0
     pub ticks: u64 = 0
     pub paused: bool = false
+    pub editor: Editor = Editor {}
+    pub selection: Selection = Selection {}
+    pub done: u64 = 50
     pub output: str = ""
 }
 pub fn Program.new(name: str, n: u64, m: u64) -> Program {
@@ -27,6 +31,24 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
         if p.name == "advanced-widget-impl" { p.ticks += 1; return .Redraw }
         return .Continue
     }
+    if p.name == "user-input" || p.name == "input-form" {
+        if event is .Paste(content) {
+            for part in content.chars() {
+                if part >= 32 && part != 127 {
+                    let s = ""
+                    std.text.push_char(mut s,std.text.Char(part))
+                    if p.name == "input-form" { let _ = p.editor.form(s) }
+                    else if p.editor.editing { let _ = p.editor.message(s) }
+                }
+            }
+            return .Redraw
+        }
+        let .Key(k) = event else { return .Continue }
+        if p.name == "user-input" { return p.editor.message(k) }
+        p.output = p.editor.form(k)
+        if !p.output.is_empty() { return .Quit }
+        return .Redraw
+    }
     let .Key(key) = event else { return .Continue }
     if key == "q" || key == "\x1b" { return .Quit }
     match p.name {
@@ -38,6 +60,7 @@ pub fn Program.handle(mut p: Program, event: Event, area: Rect) -> Action {
                 return .Quit
             }
         }
+        "todo-list" => p.todo_key(key)
         "hello-world" => {}
         _ => { return .Quit }
     }
@@ -59,6 +82,9 @@ pub fn Program.draw(mut p: Program, mut f: Frame, today: std.time.Date) {
     if a.empty() { return }
     match p.name {
         "hello-world" => f.render_widget("Hello World! (press 'q' to quit)",a)
+        "user-input" => p.editor.draw_messages(mut f)
+        "input-form" => p.editor.draw_form(mut f)
+        "todo-list" => p.todo(mut f.buffer)
         "minimal" => f.render_widget("Hello World!",a)
         "widget-ref-container" => {
             let rows = split(a,.Vertical,[.Percentage(50),.Percentage(50)],0)
