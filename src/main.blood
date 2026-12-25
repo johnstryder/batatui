@@ -147,6 +147,11 @@ priv fn run(args: Vec<str>) needs { std.sys.Tty, std.sys.Stdio, std.os.Libc, std
 }
 pub fn main() {
     provide { std.sys.Host, std.os.Libc } {
-        run(std.os.args()) catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("terminal I/O failed") }
+        run(std.os.args()) catch {
+            std.sys.IoError { .. } => {
+                std.sys.Stdio.eprintln("terminal I/O failed")
+                std.os.exit(1)
+            }
+        }
     }
 }

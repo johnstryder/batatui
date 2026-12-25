@@ -84,6 +84,10 @@ def test_apps(directory):
         else:
             exercise(directory, ['app', name], steps)
     assert "Char('w')" in (directory / 'tracing.log').read_text()
+    (directory / 'tracing.log').unlink()
+    (directory / 'tracing.log').mkdir()
+    exercise(directory, ['app','tracing'], [(None, b'Tracing example')],
+             result=b'terminal I/O failed', status=1)
     exercise(directory, [], [(None, b'Batatui'), (b'\t', b'advanced-widget-impl'),
                              (b'j\r', b'Test PR 1'), (b'q', b'Batatui')])
     exercise(directory, ['app','panic'], [(b'h', b'Disabled')], b'p', b'intentional demo panic', 1)
@@ -98,7 +102,7 @@ def test_apps(directory):
         pass
     else:
         raise AssertionError("fetch process was left running")
-    print(f"{len(names)} apps passed at four sizes and in a PTY, plus four interaction scenarios")
+    print(f"{len(names)} apps passed at four sizes and in a PTY, plus five interaction scenarios")
 
 
 if __name__ == '__main__':

@@ -49,6 +49,12 @@ def exercise(name, steps):
         os.close(master)
         os.close(slave)
 
+def fail_output(mode):
+    with open("/dev/full", "wb") as full:
+        proc = subprocess.run([BIN, mode, "table"], stdout=full, stderr=subprocess.PIPE, timeout=3)
+    assert proc.returncode == 1, (mode, proc.returncode)
+    assert b"terminal I/O failed" in proc.stderr, (mode, proc.stderr)
+
 if __name__ == "__main__":
     exercise("", [(None,b"Batatui"),(b"jj\r",b"Block Widget"),(b"\x1b",b"Batatui")])
     exercise("table", [(None,b"Eggplant"),(b"\x1b[B",b"Tomato"),("resize",b"\x1b[28;1H"),(b"Gl",b"Garlic")])
@@ -59,4 +65,6 @@ if __name__ == "__main__":
     exercise("logo", [(None,b"Powered by")])
     exercise("line-gauge", [(None,b"LineGauge Example"),(b"r",b"\x1b[0m")])
     exercise("sparkline", [(None,b"Sparkline Widget"),(None,b"\x1b[?25l")])
-    print("9 PTY scenarios passed")
+    for mode in ("--plain", "--cells"):
+        fail_output(mode)
+    print("9 PTY scenarios and 2 output failures passed")

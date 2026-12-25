@@ -214,7 +214,7 @@ changes are made in the supplied repository.
 
 The suite checks 2,229 widget frames against Ratatui with the Batatui
 wordmark substituted in the logo example. It also checks 754 layout cases,
-45 terminal scenarios, the Blood tests and an external consumer package.
+48 terminal scenarios, the Blood tests and an external consumer package.
 
 For the 352 app frames, [the driver](tools/app_reference.py) supplies matching
 labels and sample inputs. For demo2 it also draws the same route history and
